@@ -13,7 +13,7 @@ import time
 
 import eel
 
-from Backend import brain, monitor, store, tools, voice
+from Backend import brain, listen_box, monitor, store, tools, voice
 
 MAX_STEPS = 8
 DECLINED = "The user said no. Nothing was done."
@@ -24,6 +24,7 @@ NO = re.compile(r"\b(no|nope|don'?t|do not|cancel|stop|nahi|nahin|mat|never)\b|à
 
 def ui(function, *args):
     """Call a frontend function without waiting for it; harmless if no window is open."""
+    listen_box.follow(function, *args)
     try:
         getattr(eel, function)(*args)
     except Exception:
@@ -244,7 +245,7 @@ def ask_ai(query, by_voice):
             engine.drop_turn()
             errors.append(str(e))
     if reply is None:
-        _engine, _engine_error, _retry_at = None, " ".join(errors) or "No AI engine is set up.", time.time() + 60
+        _engine, _engine_error, _retry_at = None, " ".join(errors) or "No AI engine is set up.", time.time() + 15
         raise brain.AIUnavailable(_engine_error)
 
     engine, ctx = _engine, tools.Context(_engine, _cancelled.is_set)
@@ -296,6 +297,7 @@ def classic(query, reason):
 # ---------- Entry points ----------
 
 _busy = threading.Lock()
+HUSH = re.compile(r"(?:stop|cancel|quiet|be quiet|shut up|never ?mind|chup)", re.I)
 
 
 def stop():
@@ -310,7 +312,16 @@ def respond(text):
         print(f"ðŸ¤– {text}")
         ui("showGeminiResponse", text)
         ui("addToChatHistory", text, "gemini")
+        say(text)
+
+
+def say(text):
+    """Speak, and show it on screen meanwhile."""
+    ui("setSpeaking", True)
+    try:
         voice.speak(text)
+    finally:
+        ui("setSpeaking", False)
 
 
 def handle(query, by_voice=False):
@@ -321,8 +332,8 @@ def handle(query, by_voice=False):
     stop()
     with _busy:
         _cancelled.clear()
-        if re.fullmatch(r"(?:stop|cancel|quiet|be quiet|shut up|never ?mind|chup)", query.lower()):
-            return
+        if HUSH.fullmatch(query):
+            return ui("hideActivity")
         try:
             if re.fullmatch(r"(?:new|clear|reset)(?: the)? (?:chat|conversation)", query.lower()):
                 new_conversation()

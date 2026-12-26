@@ -109,7 +109,8 @@ document.addEventListener("DOMContentLoaded", function () {
     }
     const listening = orb.classList.contains("is-listening");
     const thinking = orb.classList.contains("is-thinking");
-    if (!listening && !thinking && level < 0.02 && now - drawn < 30) return; // half speed when idle saves battery
+    const speaking = orb.classList.contains("is-speaking");
+    if (!listening && !thinking && !speaking && level < 0.02 && now - drawn < 30) return; // half speed when idle saves battery
 
     const gap = now - last;
     const dt = Math.min(gap, 100) / 1000;
@@ -120,8 +121,8 @@ document.addEventListener("DOMContentLoaded", function () {
       slow = 0;
     }
     const ease = 1 - Math.exp(-dt * 7);
-    level += ((listening ? 0.12 + (window.orbLevel || 0) * 0.88 : 0) - level) * ease;
-    heat += ((thinking ? 1 : listening ? 0.55 : 0) - heat) * ease;
+    level += ((listening ? 0.12 + (window.orbLevel || 0) * 0.88 : speaking ? 0.3 + 0.2 * Math.sin(now / 130) * Math.sin(now / 310) : 0) - level) * ease;
+    heat += ((thinking ? 1 : listening || speaking ? 0.55 : 0) - heat) * ease;
     time += dt * (1 + heat * 2.2);
     draw();
   }

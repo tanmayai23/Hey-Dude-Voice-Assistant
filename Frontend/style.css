@@ -298,6 +298,15 @@ body.is-hidden *, body.is-hidden *::before, body.is-hidden *::after {
 
 /* A reply takes the greeting's place and the orb makes room for it */
 .stage:has(.response:not([hidden])) :is(.hero__title, .orb:not(.is-listening, .is-thinking) ~ .hero .hero__caption) { display: none; }
+/* What it is doing right now, in place of the greeting */
+.hero__state { display: none; margin: 0; font-size: clamp(34px, 5vw, 56px); font-weight: 600; letter-spacing: -0.02em; line-height: 1.15;
+  background: linear-gradient(100deg, #fff 20%, #ff9db0 40%, #a9b2ff 60%, #fff 80%) 0 0 / 250% 100%;
+  -webkit-background-clip: text; background-clip: text; color: transparent; animation: state-sheen 2.6s linear infinite; }
+@keyframes state-sheen { from { background-position: 125% 0; } to { background-position: -125% 0; } }
+body:is([data-voice="listening"], [data-voice="thinking"], [data-voice="speaking"]) .hero__state { display: block; }
+body:is([data-voice="listening"], [data-voice="thinking"], [data-voice="speaking"]) .hero__title { display: none; }
+.stage:has(.response:not([hidden])) .hero__state { font-size: 24px; }
+@media (prefers-reduced-motion: reduce) { .hero__state { animation: none; } }
 .stage:has(.response:not([hidden])) .hero { margin: 0 0 10px; }
 .stage:has(.response:not([hidden])) .orb { width: clamp(110px, 100vh - 520px, 320px); }
 

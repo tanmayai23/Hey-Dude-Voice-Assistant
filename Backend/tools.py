@@ -337,9 +337,16 @@ def look_at_screen(ctx, question):
 @tool("Search the live web for current facts, prices, scores or news.",
       {"query": ("string", "Search query")}, reads_untrusted=True)
 def web_search(ctx, query):
-    if not ctx.brain:
-        return "This needs an AI engine."
-    return ctx.brain.search(query)
+    from Backend.brain import AIUnavailable
+    try:
+        if ctx.brain:
+            return ctx.brain.search(query)
+    except AIUnavailable as e:
+        print(f"🔎 Using news headlines instead: {e}")
+    found = [f"{i.findtext('title', '')} ({i.findtext('pubDate', '')[:16]})" for i in _headlines(query)[:10]]
+    if not found:
+        return "Live search is not available and there are no news headlines about this."
+    return "Full search is not available. Recent headlines, which may or may not hold the answer: " + "; ".join(found)
 
 
 @tool("Read text the user has copied. Only when they mention the clipboard or what they copied.",
@@ -388,12 +395,16 @@ def weather(ctx, city=""):
 @tool("Latest news headlines, optionally about a topic.", {"topic": ("string", "Topic")}, optional=("topic",),
       reads_untrusted=True)
 def news(ctx, topic=""):
+    titles = [i.findtext("title", "").rsplit(" - ", 1)[0] for i in _headlines(topic)[:4]]
+    return "Headlines: " + "; ".join(titles) + "." if titles else "No headlines found."
+
+
+def _headlines(topic):
     base = "https://news.google.com/rss"
     url = f"{base}/search?q={quote(topic)}&" if topic else base + "?"
     feed = requests.get(url + "hl=en-IN&gl=IN&ceid=IN:en", timeout=8)
     feed.raise_for_status()
-    titles = [i.findtext("title", "").rsplit(" - ", 1)[0] for i in ET.fromstring(feed.content).iter("item")][:4]
-    return "Headlines: " + "; ".join(titles) + "." if titles else "No headlines found."
+    return list(ET.fromstring(feed.content).iter("item"))
 
 
 @tool("Daily briefing: date, weather, battery, reminders and headlines.", reads_untrusted=True)

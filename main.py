@@ -9,7 +9,7 @@ warnings.filterwarnings("ignore", category=UserWarning, module="eel")
 
 from Backend.features import *
 from Backend.command import *
-from Backend import agent, monitor, wake_word
+from Backend import agent, listen_box, monitor, wake_word
   
 # we do this beacuse we have to do multithreading
 def start():
@@ -18,18 +18,21 @@ def start():
     # Reminders, plus the list of installed apps
     agent.start_background()
     
+    # The listening box over other apps, opened by the keyboard shortcut
+    listen_box.start(on_shortcut=toggle_box, on_close=stop_assistant, on_answer=agent.resolve_pending)
+
     # Start hotword detection in background thread
     def start_hotword_detection():
         """Start hotword detection in a separate thread"""
         try:
             if wake_word.available():
                 try:
-                    wake_word.listen(lambda: agent.ui("activateMicFromHotword"))
+                    wake_word.listen(open_box)
                 except Exception as e:
                     print(f"⚠️  Offline wake word failed, using the online one: {e}")
             from hotword_detection import listen_for_hotword
             print("\n🎤 Starting Hotword Detection...")
-            listen_for_hotword(eel)  # Pass eel instance to hotword detection
+            listen_for_hotword(open_box)
         except Exception as e:
             print(f"❌ Hotword detection error: {e}")
     

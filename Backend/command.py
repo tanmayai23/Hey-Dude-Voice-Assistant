@@ -1,16 +1,24 @@
 """Voice and text entry points called from the web UI."""
 import os
+import queue
 import threading
+import time
 
 import eel
 import requests
 import speech_recognition as sr
 
-from Backend import agent, store, voice
+from Backend import agent, dictation, listen_box, store, voice
+from Backend.ears import Ears
 
 FOLLOW_UP_SECONDS = 6  # after an answer, keep listening this long for a follow-up
 
-_speech_offline = False  # the last attempt failed because the speech service was unreachable
+TYPING_PAUSE_SECONDS = 30  # voice typing ends after this much silence
+OFFLINE = "I can't reach the speech service. Check your internet."
+NO_MICROPHONE = "I can't use the microphone. Check that it is connected and allowed in Windows settings."
+
+_problem = ""  # why the last attempt to listen failed, if it was more than silence
+_listening = set()  # threads that have the microphone open for a conversation
 _session = 0  # increases whenever a voice conversation starts or is stopped
 
 
@@ -41,29 +49,38 @@ def _transcribe(recognizer, audio):
 
 
 @eel.expose
-def takecommand(timeout=10):
-    """Listen on the microphone and return the recognised text (lowercase), or None."""
-    global _speech_offline
-    _speech_offline = False
-    recognizer = sr.Recognizer()
-    recognizer.pause_threshold = 1
+def takecommand(timeout=10, raw=False):
+    """Listen on the microphone and return the recognised text, or None. Lowercase unless raw."""
+    global _problem
+    _problem = ""
+    recognizer = Ears(pause=1)
+    _listening.add(threading.get_ident())
     try:
         with sr.Microphone() as source:
+            listen_box.watch_level(source)
             print("🎤 Listening...")
-            recognizer.adjust_for_ambient_noise(source, duration=0.4)
-            audio = recognizer.listen(source, timeout=timeout, phrase_time_limit=15)
+            recognizer.calibrate(source)
+            audio = recognizer.listen(source, timeout=timeout, phrase_time_limit=20)
         query = _transcribe(recognizer, audio)
         print(f"👤 You said: {query}")
-        return query.lower().rstrip(".?! ") or None
+        return (query if raw else query.lower().rstrip(".?! ")) or None
     except (sr.WaitTimeoutError, sr.UnknownValueError):
         return None
     except sr.RequestError as e:
-        _speech_offline = True
+        _problem = OFFLINE
         print(f"❌ Speech service error: {e}")
         return None
     except Exception as e:
+        _problem = NO_MICROPHONE
         print(f"❌ Microphone error: {e}")
         return None
+    finally:
+        _listening.discard(threading.get_ident())
+
+
+def is_listening():
+    """True while someone is talking to the assistant, so the wake word can stay out of it."""
+    return bool(_listening)
 
 
 @eel.expose
@@ -100,8 +117,8 @@ def start_listen(first=None):
             query = first or takecommand()
             if query:
                 pass
-            elif _speech_offline and mine == _session:
-                agent.respond("I can't reach the speech service. Check your internet, or type your request.")
+            elif _problem and mine == _session:
+                agent.respond(f"{_problem} You can also type your request.")
             elif mine == _session:
                 agent.ui("receiveRecognitionResult", "Can you repeat?")
                 voice.speak("Can you repeat?")
@@ -122,20 +139,171 @@ def start_listen(first=None):
     return {"status": "listening_started"}
 
 
+# ---------- The listening box ----------
+
+def open_box(first="", greeting=""):
+    """Open the box over whatever is on screen, and do or type what is said.
+
+    first is a command that was already heard ("Hey Dudo, open YouTube").
+    """
+    global _session
+    agent.stop()
+    _listening.clear()
+    _session += 1
+    mine = _session
+
+    def conversation():
+        typist = dictation.Typist()
+        heard = first
+        listen_box.open()
+        try:
+            if greeting:
+                listen_box.show("reply", greeting)
+                agent.say(greeting)
+            while mine == _session:
+                if listen_box.is_typing():
+                    if not _type_along(mine, typist):
+                        break
+                    continue
+                if not heard:
+                    agent.ui("setListening")
+                    heard = takecommand(timeout=8, raw=True)
+                if not heard or mine != _session:
+                    break
+                said, heard = heard, ""
+                if listen_box.is_typing():  # switched on with the button while you were speaking
+                    typist.hear(said)
+                    continue
+                rest = store.after_wake(said)  # the name is not part of the command
+                if rest is not None and not agent.instant(agent.normalise(said)):
+                    said = rest
+                if not said:
+                    continue
+                typing, words = dictation.wants_typing(said)
+                if typing and words:
+                    typist.type(words)
+                elif typing:
+                    listen_box.set_typing(True)
+                elif (dictation.STOP.fullmatch(agent.normalise(said)) or agent.HUSH.fullmatch(agent.normalise(said))):
+                    break
+                else:
+                    agent.ui("receiveRecognitionResult", said)
+                    agent.handle(said, by_voice=True)
+                    if agent.was_cancelled():
+                        break
+        finally:
+            if mine == _session:
+                if _problem:
+                    listen_box.show("reply", _problem)
+                agent.ui("closeSiriWave")
+
+    threading.Thread(target=conversation, daemon=True).start()
+
+
+def _type_along(mine, typist):
+    """Voice typing. The microphone stays open while earlier words are recognised, so none are lost.
+
+    Returns True to go on listening for commands, False to close the box.
+    """
+    global _problem
+    _problem = ""
+    phrases = queue.Queue()
+    recognizer = Ears(pause=0.8)
+
+    def active():
+        return mine == _session and listen_box.is_typing()
+
+    def record():
+        _listening.add(threading.get_ident())
+        try:
+            with sr.Microphone() as source:
+                listen_box.watch_level(source)
+                recognizer.calibrate(source)
+                while active():
+                    try:
+                        phrases.put(recognizer.listen(source, timeout=2, phrase_time_limit=25))
+                    except sr.WaitTimeoutError:
+                        pass
+        except Exception as e:
+            print(f"❌ Microphone error: {e}")
+            phrases.put(None)
+        finally:
+            _listening.discard(threading.get_ident())
+
+    threading.Thread(target=record, daemon=True).start()
+    last = time.monotonic()
+    while active():
+        try:
+            audio = phrases.get(timeout=0.5)
+            if audio is None:
+                _problem = NO_MICROPHONE
+                return False
+            text = _transcribe(recognizer, audio)
+        except queue.Empty:
+            if time.monotonic() - last > TYPING_PAUSE_SECONDS:
+                return False
+            continue
+        except sr.UnknownValueError:
+            continue
+        except sr.RequestError as e:
+            print(f"❌ Speech service error: {e}")
+            _problem = OFFLINE
+            return False
+        if not active() or not text:
+            continue
+        last = time.monotonic()
+        listen_box.show("listen", text)
+        if not typist.hear(text):
+            listen_box.set_typing(False)
+    return True
+
+
+def toggle_box():
+    """The keyboard shortcut: open the box, or put it away."""
+    if listen_box.is_open():
+        stop_assistant()
+        agent.ui("closeSiriWave")
+    else:
+        open_box()
+
+
+@eel.expose
+def set_shortcut(keys):
+    """Change the keyboard shortcut that opens the box."""
+    error = listen_box.set_shortcut(keys)
+    if error:
+        return {"success": False, "error": error}
+    store.save_setting("shortcut", keys)
+    return {"success": True, "shortcut": keys}
+
+
+@eel.expose
+def set_voice(name):
+    """Choose the speaking voice, and let it introduce itself."""
+    if name not in voice.VOICES:
+        return False
+    store.save_setting("voice", name)
+    voice.stop()
+    threading.Thread(target=agent.say, args=(f"Hello boss, I'm {store.assistant_name()}. This is how I sound.",), daemon=True).start()
+    return True
+
+
 @eel.expose
 def get_setup():
     """The assistant's name, and whether the welcome screen has been completed."""
-    return {"name": store.assistant_name(), "done": store.named()}
+    return {"name": store.assistant_name(), "done": store.named(), "shortcut": store.shortcut(),
+            "voice": voice.chosen(), "voices": voice.VOICES,
+            "wake": (os.getenv("ENABLE_HOTWORD") or "true").lower() == "true"}
 
 
 @eel.expose
 def set_assistant_name(name, greet=False):
-    """Rename the assistant. With greet, it introduces itself aloud."""
+    """Rename the assistant. With greet, it introduces itself and starts listening."""
     saved = store.set_assistant_name(name)
     if not saved:
         return {"success": False, "error": "Please use letters or numbers in the name."}
     if greet:
-        threading.Thread(target=voice.speak, args=(f"Hello boss, I'm {saved}.",), daemon=True).start()
+        open_box(greeting=f"Hello boss, I'm {saved}. What can I do for you?")
     return {"success": True, "name": saved}
 
 
@@ -144,7 +312,9 @@ def stop_assistant():
     """Stop talking, listening and working."""
     global _session
     _session += 1
+    _listening.clear()
     agent.stop()
+    listen_box.close()
 
 
 @eel.expose

@@ -5,7 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Hey Dude · Personal Intelligence</title>
 
-    <link rel="icon" type="image/svg+xml" href="logo.svg" />
+    <!-- Edge remembers icons by address: rename the file when the logo changes -->
+    <link rel="icon" href="bars.ico" />
 
     <!-- Libraries are bundled in vendor/ so the app opens without internet; only these two fonts load online, without blocking.
          Syne (display, geometric futurist) + Outfit (body) -->
@@ -89,7 +90,7 @@
 
       <div class="welcome__step" data-step="ready">
         <h1 class="welcome__title">Hi boss, I’m <span data-assistant-name>Hey Dude</span>.</h1>
-        <p class="welcome__sub">Everything is ready.</p>
+        <p class="welcome__sub" id="WelcomeReady">Everything is ready.</p>
       </div>
     </section>
 
@@ -133,6 +134,7 @@
 
       <section class="hero">
         <h1 class="hero__title">Good <span id="GreetTimeWord">evening</span>, <span id="GreetName">friend</span></h1>
+        <p class="hero__state" id="HeroState" role="status"></p>
         <p class="hero__caption" id="OrbCaption" role="status">Tap the orb and talk to me</p>
       </section>
 
@@ -366,6 +368,11 @@
                           <button type="button" id="ReplayWelcome" class="ghost-btn">Replay welcome</button>
                           <button type="button" id="SaveAssistantName" class="primary-btn">SAVE</button>
                         </div>
+                        <p class="muted mt-3">Shortcut that opens the listening box over any app. Click the field and press the keys.</p>
+                        <input type="text" class="jarvis-input mb-2" id="InputShortcut" readonly aria-label="Shortcut for the listening box" />
+                        <p class="muted" id="ShortcutResult" role="status"></p>
+                        <p class="muted mt-3">Voice. Choosing one plays a sample.</p>
+                        <select class="jarvis-input" id="InputVoice" aria-label="Voice"></select>
                       </div>
                     </div>
                     <div class="tab-pane fade" id="EditProfileTab" role="tabpanel">

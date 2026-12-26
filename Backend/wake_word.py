@@ -6,8 +6,6 @@ Says "jarvis" by default; put the path of a trained .ppn file in WAKE_WORD_PPN_P
 import os
 import time
 
-from Backend import voice
-
 
 def available():
     if not os.getenv("PICOVOICE_ACCESS_KEY"):
@@ -34,7 +32,6 @@ def listen(on_wake):
     try:
         while True:
             if porcupine.process(recorder.read()) >= 0:
-                voice.stop()
                 on_wake()
                 time.sleep(2)
     finally:

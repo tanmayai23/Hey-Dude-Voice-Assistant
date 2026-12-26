@@ -116,6 +116,11 @@ def setting(key, default=None):
     return found[0][0] if found else default
 
 
+def save_setting(key, value):
+    with db() as con:
+        con.execute("INSERT OR REPLACE INTO settings(key, value) VALUES (?, ?)", (key, value))
+
+
 def clean_name(name):
     """Letters, numbers, spaces, hyphens and apostrophes in any language; "" if nothing usable is left."""
     kept = "".join(c for c in str(name or "") if unicodedata.category(c)[0] in "LMN" or c in " -'")
@@ -136,8 +141,7 @@ def set_assistant_name(name):
     """Save the name; returns it as saved, or "" if it is not usable."""
     name = clean_name(name)
     if name:
-        with db() as con:
-            con.execute("INSERT OR REPLACE INTO settings(key, value) VALUES ('assistant_name', ?)", (name,))
+        save_setting("assistant_name", name)
     return name
 
 
@@ -147,10 +151,43 @@ def call_name():
     return re.sub(r"^(?:hey|hi|ok|okay) (?=\S)", "", name)
 
 
-def heard_wake_phrase(text):
-    """True if the text contains "hey <name>". The original "hey dude" always works too."""
-    names = f"{re.escape(call_name())}|dude?"
-    return bool(re.search(rf"(?<!\w)(?:hey|hai|hi|ok|okay) (?:{names})(?!\w)", (text or "").lower()))
+GREETINGS = {"hey", "hai", "hi", "ok", "okay"}
+
+
+def _sound(word):
+    """A rough spelling by sound: speech recognition writes "Dudo" as dudu, dudho or "do do"."""
+    word = re.sub(r"(?<=[bcdgjkpt])h", "", word.lower())
+    word = re.sub(r"[ou]+", "u", re.sub(r"[eiy]+", "i", word))
+    return re.sub(r"(.)\1+", r"\1", word)
+
+
+def after_wake(text):
+    """What was said after the name ("" if nothing), or None if the assistant was not called.
+
+    "Hey <name>" counts anywhere, the name alone only as the first word. "Hey dude" always works.
+    """
+    text = text or ""
+    words = list(re.finditer(r"[^\s,.!?]+", text))
+    name = _sound(call_name().replace(" ", ""))
+    for i in range(len(words)):
+        greeted = words[i][0].lower() in GREETINGS
+        if not greeted and i:
+            continue
+        start = i + 1 if greeted else i
+        for end in range(start + 1, min(start + 4, len(words)) + 1):
+            called = "".join(w[0] for w in words[start:end])
+            if _sound(called) == name or (greeted and called.lower() in ("dude", "dud")):
+                return text[words[end - 1].end():].strip(" ,.!?")
+    return None
+
+
+# ---------- The keyboard shortcut ----------
+
+DEFAULT_SHORTCUT = "Ctrl+Alt+D"
+
+
+def shortcut():
+    return setting("shortcut", DEFAULT_SHORTCUT)
 
 
 def profile():

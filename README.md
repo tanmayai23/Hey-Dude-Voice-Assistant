@@ -19,7 +19,9 @@
 
 ## ✨ Highlights
 
+- **It talks with you.** Ask everyday questions or just chat. It answers aloud, remembers the conversation, and shows when it is listening, thinking or speaking.
 - **You name it.** Call it Nova, Jarvis or anything else, then wake it with "Hey Nova".
+- **It works over any app.** Say its name or press a shortcut, and a small box opens at the top of the screen, ready to do what you say or type it for you.
 - **It does several things from one sentence.** "Open Chrome, set the volume to 20 and note that I need milk."
 - **It asks first.** WhatsApp messages and calls, clean-up, sleep, restart and shutdown all wait for your yes.
 - **Everyday commands need no AI key.** Volume, reminders, weather, notes and more are understood on your laptop.
@@ -58,6 +60,29 @@ The app opens in its own window. Press **Get started**, name your assistant, the
 > [!WARNING]
 > Run it only during setup. It rebuilds the shortcuts and contacts tables, so anything you added in Settings is removed. Notes, reminders and memories are kept.
 
+## 🎙️ The listening box
+
+![The listening box in four states: listening, thinking, speaking an answer and voice typing](docs/box.webp)
+
+It opens over whatever you are using, and your cursor stays where it was. Open it in any of these ways:
+
+- **Say the name:** "Hey Nova", or just "Nova". You can add the command in the same breath: "Nova, open YouTube".
+- **Press the shortcut:** <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>D</kbd>. If another app already uses it, the assistant picks a free one. Choose your own under **Profile > Assistant** in Settings.
+
+It closes by itself when you stop talking. Press the shortcut again, or ✕, to close it sooner.
+
+**Voice typing** writes your words into the app you are in. Press the keyboard button in the box or say "start typing":
+
+| Say | It does |
+|---|---|
+| "Type" and a sentence | Types that one sentence |
+| "New line" · "Next field" | Moves on without sending the message or form |
+| "Comma" · "Full stop" · "Question mark" | Adds the mark |
+| "Delete that" | Removes the last thing it typed |
+| "Stop typing" | Goes back to taking commands |
+
+Words appear after each short pause, not letter by letter. The app has to be running; minimised is fine.
+
 ## 🧠 Choose the AI
 
 Questions and multi-step requests need one of these. Set it in `.env`:
@@ -68,7 +93,7 @@ Questions and multi-step requests need one of these. Set it in `.env`:
 | **Setup** | Put a [Gemini API key](https://aistudio.google.com/apikey) in `GEMINI_API_KEY` | Install [Ollama](https://ollama.com), then `ollama pull qwen3:4b` |
 | **Speed** | Depends on your internet | Slow without a graphics card: over a minute per step on our test laptop |
 | **Reads your screen** | Yes | Only with a vision model in `OLLAMA_VISION_MODEL` |
-| **Live web search** | Yes | No |
+| **Live web search** | Yes, with billing on. Otherwise it looks through news headlines | News headlines |
 
 With `AI_PROVIDER=auto`, it tries Gemini first and then Ollama. If Gemini refuses your key, its Google Cloud project may need billing turned on.
 
@@ -87,7 +112,7 @@ With `AI_PROVIDER=auto`, it tries Gemini first and then Ollama. If Gemini refuse
 
 While it is talking or working, press <kbd>Esc</kbd> or say "Hey" and its name to interrupt. <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>J</kbd> starts listening.
 
-Add your own app shortcuts, websites and contacts with the Settings button at the top right. Rename the assistant under **Profile > Assistant**.
+Add your own app shortcuts, websites and contacts with the Settings button at the top right. Rename the assistant, or change its shortcut, under **Profile > Assistant**.
 
 ## 🔍 How it works
 
@@ -130,10 +155,10 @@ Everything is optional. [.env.example](.env.example) has the full list with link
 |---|---|---|
 | `AI_PROVIDER` | `auto` | `auto`, `gemini` or `ollama` |
 | `GEMINI_API_KEY` | none | Turns on Gemini |
-| `GEMINI_MODEL` | `gemini-3.8-flash` | Which Gemini model to use |
+| `GEMINI_MODEL` | `gemini-3.5-flash-lite` | Which Gemini model to try first. If it is busy, another one steps in |
 | `OLLAMA_MODEL` | `qwen3:4b` | Local model; it must support tools |
 | `OLLAMA_VISION_MODEL` | none | Local model that can look at your screen |
-| `HEYDUDE_VOICE` | `en-IN-PrabhatNeural` | Any edge-tts voice, or `offline` to keep speech output on your laptop |
+| `HEYDUDE_VOICE` | `en-IN-PrabhatNeural` | The voice until you choose one in Settings: any edge-tts voice, or `offline` to keep speech output on your laptop |
 | `ENABLE_HOTWORD` | `true` | Listen for "Hey" and the name |
 | `ENABLE_SYSTEM_MONITOR` | `true` | Alerts for high RAM or CPU and low battery |
 | `SKIP_FACE_AUTH` | `true` | Set to `false` to require the face login |
@@ -158,11 +183,11 @@ Notes, reminders, memories, contacts and your face model stay on your laptop, an
 
 | When | What leaves your laptop | Where it goes |
 |---|---|---|
-| You talk | Your voice | The Edge or Google speech service, or Groq if you add its key |
+| You talk or use voice typing | Your voice | The Edge or Google speech service, or Groq if you add its key |
 | The wake word is on | Short clips of sound near the microphone | Google. Turn it off with `ENABLE_HOTWORD=false`, or use the offline wake word |
-| It talks | The reply text | Microsoft, or DeepInfra for Kokoro. Nothing with `HEYDUDE_VOICE=offline` |
+| It talks | The reply text | Microsoft, or DeepInfra for Kokoro. Nothing with the Windows voice |
 | You ask Gemini something | Your request, your name from Settings, saved memories, results of the actions it takes, and any screen or copied text you ask about | Google. Nothing with `AI_PROVIDER=ollama` |
-| You ask for weather or news | The city or topic | Open-Meteo, Google News |
+| You ask for weather, news or recent facts | The city or topic | Open-Meteo, Google News |
 
 When the AI looks up a contact, it gets matching names but not phone numbers.
 
@@ -177,6 +202,9 @@ When the AI looks up a contact, it gets matching names but not phone numbers.
 │   ├── tools.py             The 31 things it can do
 │   ├── brain.py             Gemini and Ollama
 │   ├── command.py           Microphone and messages from the interface
+│   ├── listen_box.py        The box over other apps, and its shortcut
+│   ├── dictation.py         Voice typing
+│   ├── ears.py              Hears whole sentences
 │   ├── voice.py             Speaking
 │   ├── store.py             Memories, notes, reminders, the assistant's name
 │   ├── monitor.py           RAM, CPU and battery alerts, clean-up

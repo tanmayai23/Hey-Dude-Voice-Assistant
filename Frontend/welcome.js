@@ -18,6 +18,7 @@ document.addEventListener("DOMContentLoaded", function () {
   const error = el("WelcomeError");
   const backend = eel.get_setup; // false when only the web page is hosted
   const behind = [...document.querySelectorAll(".top, .stage, .dock")];
+  let setup = {}; // what Python knows: name, shortcut, whether the wake word is on
   const spokenName = (name) => name.replace(/^(hey|hi|ok|okay) (?=\S)/i, "");
 
   function showName(name) {
@@ -101,9 +102,11 @@ document.addEventListener("DOMContentLoaded", function () {
         return;
       }
       showName(result.name);
+      const ways = [setup.wake && `Say “Hey ${spokenName(result.name)}”`, setup.shortcut && `press ${setup.shortcut}`].filter(Boolean).join(" or ");
+      if (ways) el("WelcomeReady").textContent = ways[0].toUpperCase() + ways.slice(1) + " in any app to talk.";
       step("ready");
       sessionStorage.setItem("welcomed", "yes");
-      setTimeout(() => close(true), 2200);
+      setTimeout(() => close(true), 3600);
     });
   });
 
@@ -119,8 +122,30 @@ document.addEventListener("DOMContentLoaded", function () {
     open(el("InputAssistantName").value.trim());
   });
 
-  function begin(setup) {
+  // Press the new shortcut in the field to choose it
+  el("InputShortcut").addEventListener("keydown", (e) => {
+    if (e.key === "Tab" || e.key === "Escape") return;
+    e.preventDefault();
+    const key = e.code.replace(/^(Key|Digit)/, "");
+    if (e.repeat || /^(Control|Alt|Shift|Meta)/.test(e.code)) return;
+    const keys = [e.ctrlKey && "Ctrl", e.altKey && "Alt", e.shiftKey && "Shift", key].filter(Boolean).join("+");
+    eel.set_shortcut(keys)((result) => {
+      if (result.success) el("InputShortcut").value = setup.shortcut = result.shortcut;
+      el("ShortcutResult").textContent = result.success ? `Saved. Press ${result.shortcut} in any app.` : result.error;
+    });
+  });
+
+  el("InputVoice").addEventListener("change", (e) => eel.set_voice(e.target.value));
+
+  function begin(found) {
+    setup = found;
+    const voices = setup.voices || { "": "Only in the Windows app" };
+    el("InputVoice").replaceChildren(...Object.entries(voices).map(([id, label]) => new Option(label, id)));
+    el("InputVoice").value = setup.voice || "";
+    el("InputVoice").disabled = !setup.voices;
     showName(setup.name);
+    el("InputShortcut").value = setup.shortcut || "Only in the Windows app";
+    el("InputShortcut").disabled = !setup.shortcut;
     // Refreshing the page does not ask again; opening the app does
     if (setup.done && sessionStorage.getItem("welcomed") && location.hash !== "#welcome") close(false);
     else open(setup.done ? setup.name : "");

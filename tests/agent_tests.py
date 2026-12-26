@@ -13,7 +13,7 @@ os.environ["HEYDUDE_DB"] = os.path.join(tempfile.mkdtemp(), "test.db")
 
 import pyautogui  # noqa: E402,F401  (loading it may run a Windows command, so load it before subprocess is faked)
 
-from Backend import agent, brain, monitor, store, tools, voice  # noqa: E402
+from Backend import agent, brain, command, dictation, listen_box, monitor, store, tools, voice  # noqa: E402
 
 
 class FakeBrain:
@@ -102,7 +102,7 @@ class AgentTests(unittest.TestCase):
         self.assertTrue(any("Ravi" in s and "hi" in s for s in self.said))
 
     def test_offline_whatsapp_also_needs_a_yes(self):
-        from Backend import command, whatsapp
+        from Backend import whatsapp
         with mock.patch.object(command, "takecommand", return_value=None), \
                 mock.patch.object(whatsapp, "open_whatsapp_desktop", return_value=False) as opened:
             whatsapp.send_whatsapp_message("Ravi", "hi")   # silence means no
@@ -164,6 +164,22 @@ class AgentTests(unittest.TestCase):
             agent.handle("who are you")
         self.assertEqual(self.said[-1], "hello from backup")
 
+    def test_busy_gemini_model_is_replaced(self):
+        class Refusal(Exception):
+            def __init__(self, code):
+                self.code = code
+        with mock.patch.dict(os.environ, {"GEMINI_API_KEY": "x", "GEMINI_MODEL": ""}):
+            engine = brain.GeminiBrain([])
+        first, second = brain.GEMINI_MODELS
+        answer = mock.Mock(side_effect=[Refusal(503), "answer", "again"])
+        engine.client = mock.Mock(models=mock.Mock(generate_content=answer))
+        self.assertEqual([engine._generate("hi", None), engine._generate("hi", None)], ["answer", "again"])
+        self.assertEqual([c.kwargs["model"] for c in answer.call_args_list], [first, second, second])
+        answer.side_effect = Refusal(403)
+        answer.reset_mock()
+        self.assertRaises(brain.AIUnavailable, engine._generate, "hi", None)
+        answer.assert_called_once()  # a refused key is refused by every model
+
     def test_works_without_any_ai(self):
         self.ask("open youtube")
         self.browser.assert_called_once()
@@ -199,14 +215,14 @@ class AgentTests(unittest.TestCase):
         self.assertFalse(store.named())
         self.assertEqual(store.set_assistant_name("  <b>Nova\n]  X "), "bNova X")
         self.assertEqual(store.set_assistant_name("मीरा"), "मीरा")
-        self.assertTrue(store.heard_wake_phrase("hey मीरा"))
+        self.assertEqual(store.after_wake("hey मीरा"), "")
         self.assertEqual(len(store.set_assistant_name("a" * 50)), 20)
         store.set_assistant_name("Nova")
         self.assertTrue(store.named())
         for text in ("hey nova", "Hai Nova open chrome", "so ok nova", "hey dude", "hey dud"):
-            self.assertTrue(store.heard_wake_phrase(text), text)
-        for text in ("nova scotia", "hey novak", "they nova", "hello"):
-            self.assertFalse(store.heard_wake_phrase(text), text)
+            self.assertIsNotNone(store.after_wake(text), text)
+        for text in ("super nova", "hey novak", "they nova", "hello"):
+            self.assertIsNone(store.after_wake(text), text)
         for text in ("Hey Nova, volume up", "nova volume up", "Nova, volume up please"):
             query = agent.normalise(text)
             self.assertEqual(agent.instant(query) or agent.instant(agent.without_name(query)), ("volume", {"action": "up"}), text)
@@ -216,6 +232,92 @@ class AgentTests(unittest.TestCase):
         self.addCleanup(self.clear_name)
         store.set_assistant_name("Volume")
         self.assertEqual(agent.instant(agent.normalise("volume up")), ("volume", {"action": "up"}))
+
+    def test_waking_by_name(self):
+        self.addCleanup(self.clear_name)
+        store.set_assistant_name("Dudo")
+        for text, rest in (("Hey Dudo", ""), ("dudo", ""), ("hey dudu remind me to call mum", "remind me to call mum"),  # as really misheard
+                           ("Dudu open YouTube", "open YouTube"), ("hey dudho", ""), ("Hey do do, what's up", "what's up"),
+                           ("ok dudu what's the weather", "what's the weather"), ("hey dude stop", "stop")):
+            self.assertEqual(store.after_wake(text), rest, text)
+        for text in ("do you know him", "what do you do", "I told dudo", "hey what do you do", "hey do", "hello there", "", None):
+            self.assertIsNone(store.after_wake(text), text)
+
+    # --- the listening box ---
+    def talk(self, *phrases, first="", greeting="", typed=None):
+        """Run one box conversation in which these phrases are heard."""
+        heard, handled, wrote = list(phrases), [], []
+        done = threading.Event()
+        ui = lambda name, *a: done.set() if name == "closeSiriWave" else None  # noqa: E731
+        with mock.patch.object(command, "takecommand", side_effect=lambda **_: heard.pop(0) if heard else None), \
+                mock.patch.object(command.agent, "handle", side_effect=lambda q, by_voice: (handled.append(q), agent._cancelled.clear())), \
+                mock.patch.object(command.agent, "ui", ui), \
+                mock.patch.object(command, "_type_along", side_effect=lambda mine, typist: listen_box.set_typing(False) or True) as along, \
+                mock.patch.object(dictation, "write", wrote.append):
+            command.open_box(first, greeting)
+            self.assertTrue(done.wait(3))
+        listen_box.close()
+        return handled, wrote, along.call_count
+
+    def test_box_conversation(self):
+        self.addCleanup(self.clear_name)
+        store.set_assistant_name("Dudo")
+        self.assertEqual(self.talk("Dudu open YouTube", "volume up", greeting="Hello"), (["open YouTube", "volume up"], [], 0))
+        self.assertEqual(self.said, ["Hello"])
+        self.assertEqual(self.talk(first="open YouTube"), (["open YouTube"], [], 0))
+        self.assertEqual(self.talk("type hello there", "Likho kal milte hain"), ([], ["Hello there", " kal milte hain"], 0))
+        self.assertEqual(self.talk("start typing", "volume up"), (["volume up"], [], 1))
+        self.assertEqual(self.talk("stop", "volume up")[0], [])
+        self.assertEqual(self.talk(), ([], [], 0))  # silence just closes it
+
+    def test_soft_words_after_loud_ones_are_kept(self):
+        import array
+        import speech_recognition as sr
+        from Backend.ears import Ears
+
+        def sound(level, seconds):
+            return array.array("h", [level, -level] * int(8000 * seconds)).tobytes()
+        audio = sound(60, 1) + sound(9000, 2) + sound(900, 1.5) + sound(60, 2)
+
+        class Source(sr.AudioSource):
+            SAMPLE_RATE, SAMPLE_WIDTH, CHUNK = 16000, 2, 1024
+
+            def __init__(self):
+                self.stream, self.at = self, 0
+
+            def read(self, size):
+                self.at += size * 2
+                return audio[self.at - size * 2:self.at]
+        ears, source = Ears(pause=0.8), Source()
+        ears.calibrate(source)
+        self.assertGreater(len(ears.listen(source, timeout=5).frame_data) / 32000, 4)  # 3.5 s of speech and the pause
+
+    def test_shortcut(self):
+        self.assertEqual(listen_box.parse_shortcut("Ctrl+Alt+D"), (3, 0x44))
+        self.assertEqual(listen_box.parse_shortcut("ctrl+shift+f9"), (6, 0x78))
+        self.assertEqual(listen_box.parse_shortcut("Alt+Shift+Space"), (5, 0x20))
+        for bad in ("Ctrl+C", "Alt+F4", "D", "", None, "Ctrl+Alt", "Ctrl+Alt+F13", "Ctrl+Alt+Escape", "Win+Alt+D", "Ctrl+Ctrl+D"):
+            self.assertIsNone(listen_box.parse_shortcut(bad), bad)
+            self.assertFalse(command.set_shortcut(bad)["success"], bad)
+        self.assertEqual(store.shortcut(), "Ctrl+Alt+D")
+
+    def test_voice_typing(self):
+        out, window = [], [1]
+        with mock.patch.object(dictation, "write", out.append), mock.patch.object(dictation, "_window", lambda: window[0]), \
+                mock.patch.object(dictation, "press", lambda vk, times=1, shift=False: out.append((vk, times, shift))):
+            typist = dictation.Typist()
+            for text in ("i liked it", "comma but it was slow full stop", "will it improve question mark i hope", "delete that",
+                         "new line", "thanks", "next field", "delete that", "five"):
+                self.assertTrue(typist.hear(text))
+            self.assertEqual(out, ["I liked it", ", but it was slow.", " Will it improve? I hope", (8, 24, False),
+                                   (13, 1, True), "Thanks", (9, 1, False), "Five"])
+            window[0] = 2
+            typist.hear("undo that")
+            self.assertEqual(out[-1], "Five")  # another window is in front: nothing is deleted
+            self.assertFalse(typist.hear("Stop typing."))
+        for text, expected in (("start typing", (True, "")), ("voice typing", (True, "")), ("Type hello Boss", (True, "hello Boss")),
+                               ("what type of bird is it", (False, "")), ("notepad kholo aur likho hi", (False, ""))):
+            self.assertEqual(dictation.wants_typing(text), expected, text)
 
     def clear_name(self):
         with store.db() as con:

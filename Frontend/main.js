@@ -10,7 +10,7 @@
    - Aggregates final transcripts across sessions so long sentences work.
 
    Backend contract preserved:
-     receiveRecognitionResult, closeSiriWave, activateMicFromHotword,
+     receiveRecognitionResult, closeSiriWave, setListening,
      showGeminiResponse, addToChatHistory.
 */
 $(function () {
@@ -230,9 +230,8 @@ $(function () {
   // ============================================================
   window.showGeminiResponse = function (text) {
     $("#geminiResponseText").text(text);
+    setState("");
     $("#geminiResponse").removeAttr("hidden").hide().fadeIn(220);
-    $("#Orb").removeClass("is-thinking");
-    $("#OrbCaption").text(IDLE_CAPTION);
   };
   window.closeGeminiResponse = function () {
     eel.stop_assistant(); // also stop reading it aloud
@@ -251,6 +250,21 @@ $(function () {
   let isListening = false;
   let pythonListening = false; // the Python microphone is in use, not the browser's
   const IDLE_CAPTION = "Tap the orb and talk to me";
+
+  // The big word under the orb: what the assistant is doing right now
+  const STATES = { listening: "Listening…", thinking: "Thinking…", speaking: "Speaking…" };
+  function setState(state, detail) {
+    document.body.dataset.voice = state;
+    $("#Orb").toggleClass("is-thinking", state === "thinking").toggleClass("is-speaking", state === "speaking");
+    $("#HeroState").text(STATES[state] || "");
+    $("#OrbCaption").text(detail || (state ? "" : IDLE_CAPTION));
+    if (state === "thinking") $("#geminiResponse").stop(true, true).attr("hidden", true); // the last answer is old now
+  }
+  window.setVoiceState = setState;
+  function setSpeaking(on) {
+    if (on) setState("speaking");
+    else if (document.body.dataset.voice === "speaking") setState("");
+  }
 
   function ensureSiriWave() {
     if (siriWave) return true;
@@ -286,7 +300,7 @@ $(function () {
   }
 
   function hideLiveBar() {
-    $("#Orb").removeClass("is-listening is-thinking");
+    $("#Orb").removeClass("is-listening");
     $("#MicBtn").removeClass("active");
     $(".composer__shell").removeClass("is-listening");
     document.body.classList.remove("is-listening-mode");
@@ -297,22 +311,25 @@ $(function () {
 
   window.closeSiriWave = function () {
     hideLiveBar();
-    $("#OrbCaption").text(IDLE_CAPTION);
+    if (document.body.dataset.voice !== "thinking") setState("");
   };
-  // "Hey Dude" uses the Python microphone: it also works when this window is in the background.
-  window.activateMicFromHotword = function () {
-    if (!isListening) startPythonListen();
-  };
-  // After a spoken answer Python keeps listening for a follow-up.
+  // Python is listening: for a follow-up, or in the box that floats over other apps.
   function setListening() {
+    if (session) { // only one of them may hear you
+      clearSilence();
+      userStopped = true;
+      try { session.abort(); } catch (e) {}
+      session = null;
+      stopMicMeter();
+    }
     showLiveBar();
     isListening = pythonListening = true;
-    $("#OrbCaption").text("Anything else? I'm listening");
+    setState("listening");
   }
   if (typeof eel !== "undefined" && eel.expose) {
     eel.expose(closeSiriWave, "closeSiriWave");
-    eel.expose(activateMicFromHotword, "activateMicFromHotword");
     eel.expose(setListening, "setListening");
+    eel.expose(setSpeaking, "setSpeaking");
   }
 
   window.receiveRecognitionResult = function (text) {
@@ -326,8 +343,7 @@ $(function () {
     }
     hideLiveBar();
     addToHistory(text, "voice");
-    $("#Orb").addClass("is-thinking");
-    $("#OrbCaption").text(text);
+    setState("thinking", `“${text}”`);
   };
   if (typeof eel !== "undefined" && eel.expose) {
     eel.expose(receiveRecognitionResult, "receiveRecognitionResult");
@@ -437,7 +453,6 @@ $(function () {
     userStopped = true;
     if (session) { try { session.abort(); } catch (e) {} session = null; }
     hideLiveBar();
-    $("#OrbCaption").text("Thinking…");
     sendText(text, "voice");
   }
 
@@ -464,6 +479,7 @@ $(function () {
       const display = currentSpoken();
       $("#ChatBox").val(display).trigger("input");
       $("#SiriMessage").text(display ? display : "listening");
+      setState("listening", display);
       armSilence();
     };
 
@@ -521,7 +537,7 @@ $(function () {
     $("#MicBtn").addClass("active");
     showLiveBar();
 
-    $("#OrbCaption").text("I'm listening…");
+    setState("listening");
 
     // Start mic level meter (so user can see audio is flowing)
     startMicMeter();
@@ -548,7 +564,7 @@ $(function () {
     try { if (eel.playassistantsound) eel.playassistantsound(); } catch (e) {}
     showLiveBar();
     startMicMeter();
-    $("#OrbCaption").text("I'm listening…");
+    setState("listening");
     try {
       eel.start_listen();
       isListening = pythonListening = true;
@@ -570,10 +586,9 @@ $(function () {
     const collected = currentSpoken();
     hideLiveBar();
     if (collected) {
-      $("#OrbCaption").text("Thinking…");
       sendText(collected, "voice");
     } else {
-      $("#OrbCaption").text(IDLE_CAPTION);
+      setState("");
     }
     finalAggregate = "";
     currentInterim = "";
@@ -622,8 +637,7 @@ $(function () {
     if (!message || !message.trim()) return;
     addToHistory(message, type);
     $("#ChatBox").val("").trigger("input");
-    $("#Orb").addClass("is-thinking");
-    $("#OrbCaption").text("Thinking…");
+    setState("thinking", `“${message.trim()}”`);
     try { type === "voice" ? eel.voice_command(message) : eel.allCommands(message); } catch (err) { console.error(err); }
   }
 

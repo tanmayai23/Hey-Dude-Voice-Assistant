@@ -1,14 +1,13 @@
 // Live assistant UI: activity indicator, permission questions, reminders.
 $(document).ready(function () {
   function showActivity(what) {
-    $("#activityText").text(what);
+    $("#activityText").text(what === "thinking" ? "" : what); // the big word under the orb says that
     $("#activity").prop("hidden", false);
   }
   function hideActivity() {
     $("#activity").prop("hidden", true);
     if ($("#Orb").hasClass("is-thinking")) {
-      $("#Orb").removeClass("is-thinking");
-      $("#OrbCaption").text("Tap the orb and talk to me");
+      window.setVoiceState("");
     }
   }
 
