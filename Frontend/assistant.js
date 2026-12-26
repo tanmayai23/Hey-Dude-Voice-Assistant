@@ -8,7 +8,7 @@ $(document).ready(function () {
     $("#activity").prop("hidden", true);
     if ($("#Orb").hasClass("is-thinking")) {
       $("#Orb").removeClass("is-thinking");
-      $("#OrbCaption").text("ready when you are");
+      $("#OrbCaption").text("Tap the orb and talk to me");
     }
   }
 

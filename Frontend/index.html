@@ -5,14 +5,14 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Hey Dude · Personal Intelligence</title>
 
-    <link rel="icon" type="image/png" href="assets(%20images%20)/IMAGES/hey-dude-logo.png" />
+    <link rel="icon" type="image/svg+xml" href="logo.svg" />
 
-    <!-- Libraries are bundled in vendor/ so the app opens without internet; only these fonts load online, without blocking.
+    <!-- Libraries are bundled in vendor/ so the app opens without internet; only these two fonts load online, without blocking.
          Syne (display, geometric futurist) + Outfit (body) -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=Outfit:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap"
       rel="stylesheet"
       media="print"
       onload="this.media = 'all'"
@@ -23,21 +23,52 @@
     <link rel="stylesheet" href="style.css" />
   </head>
 
-  <body class="theme-jarvis">
+  <body class="theme-jarvis is-welcoming">
     <!-- ======================== WELCOME ======================== -->
-    <section class="welcome" id="Welcome" role="dialog" aria-modal="true" aria-label="Welcome">
+    <section class="welcome" id="Welcome" role="dialog" aria-modal="true" aria-label="Welcome" tabindex="-1">
+      <!-- Little looping demos of what the assistant can do -->
+      <div class="demos" id="Demos" aria-hidden="true">
+        <div class="demo demo--music"><div class="demo__card">
+          <span class="demo__say">play lofi</span>
+          <div class="disc"></div>
+          <div class="eq"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        </div></div>
+        <div class="demo demo--weather"><div class="demo__card">
+          <div class="sun"></div><div class="cloud"></div><div class="cloud cloud--2"></div>
+          <b class="temp">28°</b>
+          <span class="demo__say">mausam kaisa hai?</span>
+        </div></div>
+        <div class="demo demo--chat"><div class="demo__card">
+          <span class="demo__say">tell Ravi I’m running late</span>
+          <p class="msg msg--ask">Send this to Ravi?</p>
+          <p class="msg msg--yes">Haan, bhej do</p>
+          <p class="msg msg--sent">Running late, 10 min! <i class="bi bi-check2-all"></i></p>
+        </div></div>
+        <div class="demo demo--remind"><div class="demo__card">
+          <span class="demo__say">remind me to call mom</span>
+          <svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="40" /><circle class="ring" pathLength="1" cx="50" cy="50" r="40" /><path d="M50 28V50L64 58" /></svg>
+          <p class="due"><i class="bi bi-bell-fill"></i> Call mom</p>
+        </div></div>
+        <div class="demo demo--volume"><div class="demo__card">
+          <span class="demo__say">volume 40 kar do</span>
+          <div class="slider"><i class="bi bi-volume-up-fill"></i><span><b></b></span></div>
+          <div class="apps"><i class="bi bi-spotify"></i><i class="bi bi-youtube"></i><i class="bi bi-whatsapp"></i></div>
+        </div></div>
+        <div class="demo demo--screen"><div class="demo__card">
+          <span class="demo__say">explain this error</span>
+          <div class="code"><i></i><i></i><i class="bad"></i><i></i><i></i><u></u></div>
+          <p class="fix">Line 3 is missing a bracket, boss.</p>
+        </div></div>
+      </div>
+
       <div class="welcome__step" data-step="hello">
-        <svg class="welcome__hello" viewBox="20 10 470 185" role="img" aria-label="hello">
-          <defs>
-            <linearGradient id="HelloInk" gradientUnits="userSpaceOnUse" x1="40" y1="0" x2="470" y2="0">
-              <stop offset="0" stop-color="#ffffff" />
-              <stop offset="0.55" stop-color="#ff9aa8" />
-              <stop offset="1" stop-color="#ff2d4f" />
-            </linearGradient>
-          </defs>
-          <path pathLength="1" stroke="url(#HelloInk)" d="M40,165 C75,140 110,75 108,42 C107,22 88,24 84,50 C78,90 72,135 68,172 C76,130 96,100 114,102 C132,104 124,135 122,152 C120,170 134,174 148,164 C172,148 200,128 198,110 C196,96 174,98 168,122 C162,150 172,172 194,172 C212,172 228,160 240,146 C268,112 288,70 284,42 C281,22 262,28 258,58 C253,95 250,130 254,152 C257,170 272,176 288,164 C318,138 344,80 340,42 C337,22 318,28 314,58 C309,95 306,130 310,152 C313,170 328,176 344,164 C360,152 366,128 384,112 C404,98 428,106 430,134 C431,160 408,176 390,172 C368,167 366,132 386,112 C400,100 420,118 440,118 C452,118 462,112 470,104" />
+        <svg class="welcome__hello" viewBox="16 14 484 384" role="img" aria-label="hello friend">
+          <path class="pen pen--1" pathLength="1" d="M40,165 C75,140 110,75 108,42 C107,22 88,24 84,50 C78,90 72,135 68,172 C76,130 96,100 114,102 C132,104 124,135 122,152 C120,170 134,174 148,164 C172,148 200,128 198,110 C196,96 174,98 168,122 C162,150 172,172 194,172 C212,172 228,160 240,146 C268,112 288,70 284,42 C281,22 262,28 258,58 C253,95 250,130 254,152 C257,170 272,176 288,164 C318,138 344,80 340,42 C337,22 318,28 314,58 C309,95 306,130 310,152 C313,170 328,176 344,164 C360,152 366,128 384,112 C404,98 428,106 430,134 C431,160 408,176 390,172 C368,167 366,132 386,112 C400,100 420,118 440,118 C452,118 462,112 470,104" />
+          <g transform="translate(5 166)">
+            <path class="pen pen--2" pathLength="1" d="M20,160 C56,138 90,82 88,46 C87,24 68,26 63,54 C56,95 54,160 46,208 C42,232 24,228 30,206 C36,184 66,172 86,156 C104,142 114,122 118,98 C124,112 138,112 152,106 C146,130 138,172 160,171 C178,169 192,138 200,106 C194,132 188,172 208,171 C230,168 260,134 258,112 C256,96 234,98 228,122 C222,150 232,172 254,172 C274,170 288,140 296,104 C294,128 290,150 285,172 C293,132 311,102 329,102 C347,104 339,135 337,152 C335,170 348,174 362,164 C384,150 398,112 436,106 C414,96 386,116 386,144 C386,174 416,178 430,148 C444,116 456,72 459,34 C453,80 444,130 444,150 C444,174 462,172 480,156" />
+            <circle class="pen-dot" cx="206" cy="72" r="7.5" />
+          </g>
         </svg>
-        <p class="welcome__friend">friend</p>
         <button type="button" class="welcome__btn" id="WelcomeStart">Get started</button>
       </div>
 
@@ -66,7 +97,6 @@
     <div class="ambient" aria-hidden="true">
       <span class="ambient__core"></span>
       <span class="ambient__core ambient__core--2"></span>
-      <span class="ambient__hex"></span>
       <span class="ambient__noise"></span>
       <span class="ambient__vignette"></span>
     </div>
@@ -74,25 +104,14 @@
     <!-- ======================== TOP ======================== -->
     <header class="top">
       <a class="brand" href="#">
-        <span class="brand__node" aria-hidden="true">
-          <svg viewBox="0 0 22 22" fill="none">
-            <polygon points="11,1 20,6 20,16 11,21 2,16 2,6" stroke="currentColor" stroke-width="1.2"/>
-            <circle cx="11" cy="11" r="3" fill="currentColor"/>
-          </svg>
-        </span>
+        <img class="brand__node" src="logo.svg" alt="" />
         <span class="brand__lock">
           <span class="brand__name" data-assistant-name>Hey Dude</span>
-          <span class="brand__class">PERSONAL INTELLIGENCE — V2</span>
         </span>
       </a>
 
       <div class="top__cluster">
-        <span class="chip chip--date" id="TopDate" title="Date">—</span>
-        <span class="chip chip--session" id="TopSession" title="Session uptime">
-          <i class="bi bi-stopwatch"></i>
-          <span id="TopSessionVal">00:00</span>
-        </span>
-        <span class="chip chip--time" id="TopTime">--:--</span>
+        <span class="clock"><span id="TopTime">--:--</span> <span id="TopDate"></span></span>
         <span id="connectionStatus" class="chip chip--status">
           <span class="status-dot"></span>
           <span class="status-text">linking</span>
@@ -108,119 +127,36 @@
 
     <!-- ======================== STAGE ======================== -->
     <main class="stage">
-      <!-- Hero -->
+      <div class="orb" id="Orb" role="button" tabindex="0" aria-label="Tap to talk">
+        <canvas class="orb__canvas" id="OrbCanvas" aria-hidden="true"></canvas>
+      </div>
+
       <section class="hero">
-        <div class="hero__rule" aria-hidden="true"></div>
-        <p class="hero__kicker"><span class="hero__dot"></span><span id="HeroSub">SYSTEM READY · STANDING BY FOR YOUR COMMAND</span></p>
-        <h1 class="hero__title">
-          <span class="hero__line">good <em id="GreetTimeWord">evening</em>,</span>
-          <span class="hero__line hero__line--name" id="GreetName">friend</span>
-        </h1>
-        <div class="hero__rule hero__rule--end" aria-hidden="true"></div>
+        <h1 class="hero__title">Good <span id="GreetTimeWord">evening</span>, <span id="GreetName">friend</span></h1>
+        <p class="hero__caption" id="OrbCaption" role="status">Tap the orb and talk to me</p>
       </section>
 
-      <!-- Arc Reactor — refined, cinematic, NOT busy -->
-      <section class="reactor-stage">
-        <!-- Atmospheric red bloom only behind reactor -->
-        <span class="reactor-bloom" aria-hidden="true"></span>
-        <span class="reactor-bloom reactor-bloom--2" aria-hidden="true"></span>
-
-        <div class="reactor" id="Orb" role="button" aria-label="Tap to talk">
-          <svg viewBox="0 0 380 380" class="reactor__svg">
-            <defs>
-              <radialGradient id="rxCore" cx="50%" cy="50%" r="50%">
-                <stop offset="0%"  stop-color="#fff5f5" stop-opacity="1"/>
-                <stop offset="20%" stop-color="#ffd4d4" stop-opacity="0.9"/>
-                <stop offset="55%" stop-color="#ff2d4f" stop-opacity="0.7"/>
-                <stop offset="100%" stop-color="#5a0010" stop-opacity="0"/>
-              </radialGradient>
-              <linearGradient id="rxRing" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0%" stop-color="#ff5566"/>
-                <stop offset="100%" stop-color="#ff2d4f"/>
-              </linearGradient>
-              <radialGradient id="rxAura" cx="50%" cy="50%" r="50%">
-                <stop offset="0%" stop-color="#ff2d4f" stop-opacity="0.35"/>
-                <stop offset="60%" stop-color="#ff2d4f" stop-opacity="0.05"/>
-                <stop offset="100%" stop-color="#ff2d4f" stop-opacity="0"/>
-              </radialGradient>
-            </defs>
-
-            <!-- Outer aura -->
-            <circle cx="190" cy="190" r="180" fill="url(#rxAura)"/>
-
-            <!-- Outer thin ring with broken arc segments -->
-            <circle class="rx-ring rx-ring--out" cx="190" cy="190" r="170" fill="none" stroke="url(#rxRing)" stroke-width="0.8" opacity="0.4"/>
-            <circle class="rx-ring rx-ring--out2" cx="190" cy="190" r="170" fill="none" stroke="#ff2d4f" stroke-width="1" stroke-dasharray="180 600" stroke-linecap="round" opacity="0.85"/>
-
-            <!-- Mid ring -->
-            <circle class="rx-ring rx-ring--mid" cx="190" cy="190" r="142" fill="none" stroke="rgba(240, 238, 229, 0.18)" stroke-width="0.6" stroke-dasharray="2 6"/>
-            <circle class="rx-ring rx-ring--mid2" cx="190" cy="190" r="142" fill="none" stroke="#00d9ff" stroke-width="0.8" stroke-dasharray="60 480" stroke-linecap="round" opacity="0.7"/>
-
-            <!-- Hex frame around core -->
-            <polygon class="rx-hex" points="190,75 290,135 290,245 190,305 90,245 90,135"
-                     fill="none" stroke="rgba(255, 45, 79, 0.4)" stroke-width="0.8"/>
-            <polygon class="rx-hex rx-hex--2" points="190,90 275,140 275,240 190,290 105,240 105,140"
-                     fill="none" stroke="rgba(255, 45, 79, 0.25)" stroke-width="0.6"/>
-
-            <!-- Hex tick marks at corners -->
-            <g class="rx-ticks" stroke="#ff2d4f" stroke-width="1.4" stroke-linecap="round" opacity="0.9">
-              <line x1="190" y1="58" x2="190" y2="72"/>
-              <line x1="320" y1="118" x2="304" y2="128"/>
-              <line x1="320" y1="262" x2="304" y2="252"/>
-              <line x1="190" y1="322" x2="190" y2="308"/>
-              <line x1="60"  y1="262" x2="76"  y2="252"/>
-              <line x1="60"  y1="118" x2="76"  y2="128"/>
-            </g>
-
-            <!-- Core orb -->
-            <circle class="rx-core-glow" cx="190" cy="190" r="92" fill="url(#rxCore)"/>
-            <circle class="rx-core-line" cx="190" cy="190" r="76" fill="none" stroke="#ff5566" stroke-width="1.2" opacity="0.85"/>
-            <circle class="rx-core-line rx-core-line--2" cx="190" cy="190" r="68" fill="none" stroke="rgba(255, 213, 213, 0.5)" stroke-width="0.5"/>
-
-            <!-- Crossbeam through core -->
-            <g class="rx-cross" stroke="rgba(255, 213, 213, 0.4)" stroke-width="0.6">
-              <line x1="190" y1="120" x2="190" y2="140"/>
-              <line x1="190" y1="240" x2="190" y2="260"/>
-              <line x1="120" y1="190" x2="140" y2="190"/>
-              <line x1="240" y1="190" x2="260" y2="190"/>
-            </g>
-
-            <!-- Listening waveform inside core -->
-            <g class="rx-wave">
-              <path d="M 140 190 Q 155 190 160 190 T 180 190 T 200 190 T 220 190 T 240 190" fill="none" stroke="#fff5f5" stroke-width="1.6" stroke-linecap="round"/>
-            </g>
-          </svg>
-
-          <!-- Audio bars — visible only when listening -->
-          <div class="rx-bars" id="OrbBars" aria-hidden="true">
-            <span></span><span></span><span></span><span></span><span></span>
-            <span></span><span></span><span></span><span></span><span></span>
-            <span></span><span></span><span></span><span></span>
-          </div>
-        </div>
-
-        <!-- Reactor caption -->
-        <p class="reactor-caption">
-          <span class="reactor-caption__bracket">⟨</span>
-          <span class="glowing-text" id="OrbCaption">tap the reactor or hit the mic</span>
-          <span class="reactor-caption__bracket">⟩</span>
-        </p>
-      </section>
+      <!-- Gemini response card -->
+      <div id="geminiResponse" class="response" hidden>
+        <header class="response__head">
+          <span class="response__sigil"><i class="bi bi-stars"></i></span>
+          <span class="response__title"><span data-assistant-name>Hey Dude</span> responds</span>
+          <button class="ic-btn ic-btn--sm" onclick="closeGeminiResponse()" aria-label="Close">
+            <i class="bi bi-x-lg"></i>
+          </button>
+        </header>
+        <div class="response__body" id="geminiResponseText"></div>
+      </div>
 
       <!-- Composer -->
       <section class="composer-wrap">
         <div class="composer" id="Composer">
           <div class="composer__shell">
-            <span class="composer__sigil" aria-hidden="true">
-              <svg viewBox="0 0 14 14" fill="none">
-                <polygon points="7,1 13,4 13,10 7,13 1,10 1,4" stroke="currentColor" stroke-width="1"/>
-              </svg>
-            </span>
             <input
               id="ChatBox"
               class="composer__input"
               type="text"
-              placeholder="speak, or type your command…"
+              placeholder="Ask me anything, or tell me what to do"
               autocomplete="off"
               spellcheck="false"
             />
@@ -246,35 +182,8 @@
               <i class="bi bi-arrow-up-short"></i>
             </button>
           </div>
-
-          <!-- Status line under composer -->
-          <div class="composer__status">
-            <span class="composer__hint" id="ComposerHint">
-              <kbd>ctrl</kbd>+<kbd>shift</kbd>+<kbd>j</kbd> to talk · <kbd>esc</kbd> to stop
-            </span>
-            <span class="composer__live" id="ComposerLive" hidden>
-              <span class="composer__live-dot"></span>
-              sun raha hun boss…
-            </span>
-          </div>
         </div>
 
-        <!-- Suggestion chips -->
-        <div class="suggestions" id="Suggestions">
-          <button class="sug" data-cmd="mausam kaisa hai aaj">mausam</button>
-          <button class="sug" data-cmd="play lofi music on youtube">play lofi</button>
-          <button class="sug" data-cmd="open gmail">gmail</button>
-          <button class="sug" data-cmd="open whatsapp web">whatsapp</button>
-          <button class="sug" data-cmd="boss kuch interesting batao mujhe">kuch sunao</button>
-          <button class="sug" data-cmd="aaj khane me kya banaun boss">khana ideas</button>
-          <button class="sug" data-cmd="daily briefing">briefing</button>
-          <button class="sug" data-cmd="look at my screen and explain what is on it">explain screen</button>
-          <button class="sug" data-cmd="summarise the text I copied">summarise copied</button>
-          <button class="sug" data-cmd="ram check">ram check</button>
-          <button class="sug" data-cmd="take a screenshot">screenshot</button>
-          <button class="sug" data-cmd="reminders">reminders</button>
-          <button class="sug" data-cmd="notes">notes</button>
-        </div>
       </section>
 
       <!-- Live transcription bar -->
@@ -290,30 +199,11 @@
         </button>
       </div>
 
-      <!-- Gemini response card -->
-      <div id="geminiResponse" class="response" hidden>
-        <header class="response__head">
-          <span class="response__sigil"><i class="bi bi-stars"></i></span>
-          <span class="response__title"><span data-assistant-name>Hey Dude</span> responds</span>
-          <button class="ic-btn ic-btn--sm" onclick="closeGeminiResponse()" aria-label="Close">
-            <i class="bi bi-x-lg"></i>
-          </button>
-        </header>
-        <div class="response__body" id="geminiResponseText"></div>
-      </div>
     </main>
 
     <!-- ======================== BOTTOM BAR ======================== -->
     <footer class="dock">
       <div class="dock__group dock__group--status">
-        <div class="dock__cluster">
-          <span class="dock__label">SYSTEM</span>
-          <span class="dock__value" id="DockSystem">NOMINAL</span>
-        </div>
-        <div class="dock__cluster">
-          <span class="dock__label">VOICE</span>
-          <span class="dock__value" id="DockVoice">STANDBY</span>
-        </div>
         <div class="dock__cluster">
           <span class="dock__label">AI</span>
           <span class="dock__value" id="DockUplink">STANDBY</span>
@@ -580,6 +470,7 @@
     <script src="/eel.js"></script>
     <script src="welcome.js"></script>
     <script src="main.js"></script>
+    <script src="orb.js"></script>
     <script src="controller.js"></script>
     <script src="assistant.js"></script>
 

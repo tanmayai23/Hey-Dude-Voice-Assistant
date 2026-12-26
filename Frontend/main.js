@@ -34,31 +34,12 @@ $(function () {
     $("#TopTime").text(stamp);
     $("#TopDate").text(
       now.toLocaleDateString(undefined, {
-        month: "short", day: "numeric", year: "numeric"
-      }).toUpperCase()
+        weekday: "short", month: "short", day: "numeric"
+      })
     );
   }
   tickClock();
   setInterval(tickClock, 30 * 1000);
-
-  // ============================================================
-  // Session uptime — ticks since the page loaded
-  // ============================================================
-  var sessionStartTs = Date.now();
-  function tickSession() {
-    var diff = Math.floor((Date.now() - sessionStartTs) / 1000);
-    var hh = Math.floor(diff / 3600);
-    var mm = Math.floor((diff % 3600) / 60);
-    var ss = diff % 60;
-    var pad = function (n) { return String(n).padStart(2, "0"); };
-    var label = hh > 0
-      ? hh + ":" + pad(mm) + ":" + pad(ss)
-      : pad(mm) + ":" + pad(ss);
-    var el = document.getElementById("TopSessionVal");
-    if (el) el.textContent = label;
-  }
-  tickSession();
-  setInterval(tickSession, 1000);
 
   // ============================================================
   // Quick launchers — open in default browser via Python (or new tab fallback)
@@ -94,7 +75,6 @@ $(function () {
       if (!s || !s.ok) return;
       setStatBar("StatRamBar", "StatRam", s.ram);
       setStatBar("StatCpuBar", "StatCpu", s.cpu);
-      $("#DockSystem").text(s.ram >= 90 || s.cpu >= 90 ? "HIGH LOAD" : "NOMINAL");
       $("#DockUplink").text(s.ai);
       var batWrap = document.getElementById("StatBatWrap");
       if (s.battery !== null && s.battery !== undefined) {
@@ -170,14 +150,7 @@ $(function () {
   // ============================================================
   (function setGreet() {
     const h = new Date().getHours();
-    let word, sub;
-    if (h < 5)       { word = "morning"; sub = "LATE WATCH · I'M HERE QUIETLY"; }
-    else if (h < 12) { word = "morning"; sub = "SYSTEM READY · STANDING BY"; }
-    else if (h < 17) { word = "afternoon"; sub = "SYSTEM READY · STANDING BY"; }
-    else if (h < 21) { word = "evening"; sub = "SYSTEM READY · STANDING BY"; }
-    else             { word = "night"; sub = "LATE HOURS · STANDING BY"; }
-    $("#GreetTimeWord").text(word);
-    $("#HeroSub").text(sub);
+    $("#GreetTimeWord").text(h < 12 ? "morning" : h < 17 ? "afternoon" : "evening");
   })();
 
   if (typeof eel !== "undefined" && eel.get_profile) {
@@ -259,7 +232,7 @@ $(function () {
     $("#geminiResponseText").text(text);
     $("#geminiResponse").removeAttr("hidden").hide().fadeIn(220);
     $("#Orb").removeClass("is-thinking");
-    $("#OrbCaption").text("ready when you are");
+    $("#OrbCaption").text(IDLE_CAPTION);
   };
   window.closeGeminiResponse = function () {
     eel.stop_assistant(); // also stop reading it aloud
@@ -277,7 +250,7 @@ $(function () {
   let siriWave = null;
   let isListening = false;
   let pythonListening = false; // the Python microphone is in use, not the browser's
-  const IDLE_CAPTION = "tap the reactor or hit the mic";
+  const IDLE_CAPTION = "Tap the orb and talk to me";
 
   function ensureSiriWave() {
     if (siriWave) return true;
@@ -309,9 +282,6 @@ $(function () {
     $("#Orb").addClass("is-listening");
     $(".composer__shell").addClass("is-listening");
     $("#MicBtn").addClass("active");
-    $("#ComposerHint").attr("hidden", true);
-    $("#ComposerLive").removeAttr("hidden");
-    $("#DockVoice").text("LIVE");
     document.body.classList.add("is-listening-mode");
   }
 
@@ -319,9 +289,6 @@ $(function () {
     $("#Orb").removeClass("is-listening is-thinking");
     $("#MicBtn").removeClass("active");
     $(".composer__shell").removeClass("is-listening");
-    $("#ComposerHint").removeAttr("hidden");
-    $("#ComposerLive").attr("hidden", true);
-    $("#DockVoice").text("STANDBY");
     document.body.classList.remove("is-listening-mode");
     isListening = false;
     pythonListening = false;
@@ -340,7 +307,7 @@ $(function () {
   function setListening() {
     showLiveBar();
     isListening = pythonListening = true;
-    $("#OrbCaption").text("listening for a follow-up");
+    $("#OrbCaption").text("Anything else? I'm listening");
   }
   if (typeof eel !== "undefined" && eel.expose) {
     eel.expose(closeSiriWave, "closeSiriWave");
@@ -354,7 +321,7 @@ $(function () {
       return;
     }
     if (text === "Can you repeat?") {
-      $("#OrbCaption").text("can you repeat?");
+      $("#OrbCaption").text("Can you say that again?");
       return;
     }
     hideLiveBar();
@@ -412,6 +379,7 @@ $(function () {
         avg(data, 24, 48),
         avg(data, 48, 96),
       ];
+      window.orbLevel = Math.min(1, Math.max(...bins) / 200); // the orb moves with the voice
       bins.forEach((v, i) => {
         const h = Math.max(4, Math.min(28, 4 + (v / 255) * 28));
         $bars.eq(i).css("height", h + "px");
@@ -435,6 +403,7 @@ $(function () {
       micStream = null;
     }
     analyser = null;
+    window.orbLevel = 0;
     $(".micmeter").removeClass("is-active");
     $(".micmeter__bar").css("height", "6px");
   }
@@ -468,7 +437,7 @@ $(function () {
     userStopped = true;
     if (session) { try { session.abort(); } catch (e) {} session = null; }
     hideLiveBar();
-    $("#OrbCaption").text("processing");
+    $("#OrbCaption").text("Thinking…");
     sendText(text, "voice");
   }
 
@@ -552,6 +521,8 @@ $(function () {
     $("#MicBtn").addClass("active");
     showLiveBar();
 
+    $("#OrbCaption").text("I'm listening…");
+
     // Start mic level meter (so user can see audio is flowing)
     startMicMeter();
 
@@ -577,7 +548,7 @@ $(function () {
     try { if (eel.playassistantsound) eel.playassistantsound(); } catch (e) {}
     showLiveBar();
     startMicMeter();
-    $("#OrbCaption").text("listening");
+    $("#OrbCaption").text("I'm listening…");
     try {
       eel.start_listen();
       isListening = pythonListening = true;
@@ -599,10 +570,10 @@ $(function () {
     const collected = currentSpoken();
     hideLiveBar();
     if (collected) {
-      $("#OrbCaption").text("processing");
+      $("#OrbCaption").text("Thinking…");
       sendText(collected, "voice");
     } else {
-      $("#OrbCaption").text("tap the reactor or hit the mic");
+      $("#OrbCaption").text(IDLE_CAPTION);
     }
     finalAggregate = "";
     currentInterim = "";
@@ -616,8 +587,14 @@ $(function () {
   $("#LiveBar").click(function (e) {
     if (e.target === this) stopListen();
   });
-  $("#Orb").click(function () {
-    if (!isListening) triggerListen();
+  $("#Orb").on("click", function () {
+    if (isListening) stopListen();
+    else triggerListen();
+  });
+  $("#Orb").on("keydown", function (e) {
+    if (e.key !== "Enter" && e.key !== " ") return;
+    e.preventDefault();
+    this.click();
   });
 
   $(document).on("keyup", function (e) {
@@ -646,7 +623,7 @@ $(function () {
     addToHistory(message, type);
     $("#ChatBox").val("").trigger("input");
     $("#Orb").addClass("is-thinking");
-    $("#OrbCaption").text("processing");
+    $("#OrbCaption").text("Thinking…");
     try { type === "voice" ? eel.voice_command(message) : eel.allCommands(message); } catch (err) { console.error(err); }
   }
 
@@ -669,16 +646,11 @@ $(function () {
     sendText($("#ChatBox").val());
   });
 
-  $(".sug").click(function () {
-    const cmd = $(this).data("cmd");
-    if (cmd) sendText(cmd);
-  });
-
   $("#ResetChatBtn").click(function () {
     if (typeof eel !== "undefined" && eel.reset_chat) {
       eel.reset_chat()(function () {
-        $("#OrbCaption").text("link reset · ready");
-        setTimeout(() => $("#OrbCaption").text("tap the reactor or hit the mic"), 2200);
+        $("#OrbCaption").text("New conversation started");
+        setTimeout(() => $("#OrbCaption").text(IDLE_CAPTION), 2200);
       });
     }
   });

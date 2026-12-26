@@ -1,4 +1,5 @@
-// First launch: a handwritten "hello", then name your assistant. Settings can rename it or replay this.
+// Each time the app opens: "hello friend" among floating demos, then name your assistant, then the app.
+// Settings can rename it or replay this; so does opening index.html#welcome.
 document.addEventListener("DOMContentLoaded", function () {
   const el = (id) => document.getElementById(id);
   const screen = el("Welcome");
@@ -15,24 +16,27 @@ document.addEventListener("DOMContentLoaded", function () {
   }
 
   function step(name) {
+    screen.dataset.at = name;
     screen.querySelectorAll(".welcome__step").forEach((s) => s.classList.toggle("is-on", s.dataset.step === name));
   }
 
-  function open() {
+  function open(currentName) {
+    document.body.classList.add("is-welcoming"); // pauses the app's animations underneath
     behind.forEach((node) => (node.inert = true)); // keep Tab inside the welcome screen
-    input.value = "";
+    input.value = currentName || "";
     preview();
     screen.hidden = false;
     screen.classList.remove("is-leaving");
     step("");
     setTimeout(() => {
       step("hello"); // turning it off and on restarts the handwriting
-      el("WelcomeStart").focus({ preventScroll: true }); // Enter works straight away
+      screen.focus({ preventScroll: true });
     }, 50);
   }
 
   function close(animate) {
     behind.forEach((node) => (node.inert = false));
+    document.body.classList.remove("is-welcoming"); // the app's own entrance plays now
     screen.classList.add("is-leaving");
     setTimeout(() => (screen.hidden = true), animate ? 700 : 0);
   }
@@ -50,9 +54,22 @@ document.addEventListener("DOMContentLoaded", function () {
     done({ success: true, name: name });
   }
 
-  el("WelcomeStart").addEventListener("click", () => {
+  function start() {
     step("name");
-    setTimeout(() => input.focus(), 350);
+    setTimeout(() => {
+      input.focus();
+      input.select();
+    }, 350);
+  }
+  el("WelcomeStart").addEventListener("click", start);
+  screen.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && e.target === screen && screen.dataset.at === "hello") start();
+  });
+  // The cards drift a little with the pointer
+  screen.addEventListener("pointermove", (e) => {
+    if (screen.dataset.at !== "hello") return;
+    el("Demos").style.setProperty("--mx", (e.clientX / innerWidth - 0.5).toFixed(3));
+    el("Demos").style.setProperty("--my", (e.clientY / innerHeight - 0.5).toFixed(3));
   });
   input.addEventListener("input", preview);
   screen.querySelectorAll("[data-name]").forEach((chip) =>
@@ -74,6 +91,7 @@ document.addEventListener("DOMContentLoaded", function () {
       }
       showName(result.name);
       step("ready");
+      sessionStorage.setItem("welcomed", "yes");
       setTimeout(() => close(true), 2200);
     });
   });
@@ -87,12 +105,14 @@ document.addEventListener("DOMContentLoaded", function () {
   );
   el("ReplayWelcome").addEventListener("click", () => {
     bootstrap.Modal.getInstance(el("exampleModal")).hide();
-    open();
+    open(el("InputAssistantName").value.trim());
   });
 
   function begin(setup) {
     showName(setup.name);
-    setup.done ? close(false) : open();
+    // Refreshing the page does not ask again; opening the app does
+    if (setup.done && sessionStorage.getItem("welcomed") && location.hash !== "#welcome") close(false);
+    else open(setup.done ? setup.name : "");
   }
   if (backend) {
     eel.get_setup()(begin);

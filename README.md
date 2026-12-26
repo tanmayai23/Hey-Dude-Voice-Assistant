@@ -2,7 +2,7 @@
 
 <div align="center">
 
-![Hey Dude Logo](Frontend/assets(%20images%20)/IMAGES/hey-dude-logo.png)
+![Hey Dude, your personal assistant for Windows](Frontend/assets(%20images%20)/IMAGES/hey-dude-banner.png)
 
 **An intelligent voice-controlled desktop assistant powered by Google Gemini AI**
 
@@ -76,7 +76,7 @@
 - Downloads files from links and writes notes into Notepad
 
 ### 🎨 **Modern UI**
-- **Arc reactor interface** - Tap it to talk; your words appear as you speak
+- **Living orb** - Tap it to talk; it moves with your voice, and your words appear as you speak
 - **Live system bar** - RAM, CPU, battery and the active AI engine
 - **Dark Theme** - Easy on the eyes
 - **Chat History** - Track all your interactions
@@ -233,7 +233,7 @@ python run.py
 ### First Launch
 1. **Face Authentication** - Look at the camera (only if `SKIP_FACE_AUTH=false`)
 2. **Browser Opens** - Interface loads at `http://localhost:8006`
-3. **Name your assistant** - Shown once, after the hello screen
+3. **Hello screen** - Shown each time the app opens; name your assistant, or press Continue to keep its name
 4. **Say "Hey" and the name** - Activate the voice assistant
 5. **Give Commands** - Start controlling your computer!
 
@@ -350,6 +350,7 @@ Hey-Dude-Voice-Assistant/
 │   ├── assistant.js            # Activity, permission questions, reminders
 │   ├── controller.js           # Settings panel logic
 │   ├── index.html              # Main UI
+│   ├── logo.svg                # Logo and window icon
 │   ├── main.js                 # Core JavaScript
 │   ├── script.js               # Particle effects
 │   ├── style.css               # Styling

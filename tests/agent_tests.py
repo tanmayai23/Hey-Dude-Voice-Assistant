@@ -11,6 +11,8 @@ from unittest import mock
 
 os.environ["HEYDUDE_DB"] = os.path.join(tempfile.mkdtemp(), "test.db")
 
+import pyautogui  # noqa: E402,F401  (loading it may run a Windows command, so load it before subprocess is faked)
+
 from Backend import agent, brain, monitor, store, tools, voice  # noqa: E402
 
 
