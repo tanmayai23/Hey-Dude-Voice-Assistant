@@ -36,18 +36,29 @@
 
 ### 🔐 **Security**
 - **Face Authentication** - Secure login using facial recognition (LBPH algorithm)
-- **Privacy First** - All data stored locally, no cloud storage
+- **Local storage** - Contacts, notes, reminders and memories stay in a database on your PC
+- **What goes online** - Speech is recognised by Google; replies are voiced by Microsoft unless `HEYDUDE_VOICE=offline`; requests, remembered facts, and any screen or clipboard text you ask about go to Gemini unless `AI_PROVIDER=ollama`
 
 ### 🎤 **Voice Control**
-- **Hotword Detection** - Wake assistant with "Hey Dude"
+- **Your own name for it** - A welcome screen asks what to call your assistant; rename it any time in Settings > Profile > Assistant
+- **Hotword Detection** - Wake it with "Hey" and its name ("Hey Dude" always works)
 - **Natural Language Processing** - Understands conversational commands
 - **Speech Recognition** - Powered by Google Speech Recognition
 - **Text-to-Speech** - Natural voice responses
 
-### 🤖 **AI Integration**
-- **Google Gemini AI** - Answer general knowledge questions
-- **Smart Command Routing** - Automatically distinguishes between commands and queries
-- **Context-Aware** - Checks local database before using AI
+### 🤖 **AI Agent**
+- **Multi-step tasks** - "Open Chrome, set the volume to 20 and note that I need milk"
+- **Swappable AI** - Google Gemini, or a free local model through Ollama
+- **Remembers** - Follow-up questions work, and "remember that..." is kept for good
+- **Sees your screen** - "Explain this error on my screen" (Gemini or a local vision model)
+- **Live web search** - Current facts through Gemini with Google Search
+- **Asks first** - WhatsApp messages, calls, sleep, restart and shutdown always need your yes
+- **Works without AI** - Volume, reminders, weather, briefing and more are instant and need no key
+
+### ⏰ **Everyday Help**
+- Daily briefing, weather, news, reminders, timers, notes and file search
+- Natural neural voice (English and Hindi) that you can interrupt with Esc, Stop or "Hey Dude"
+- Hands-free follow-ups: it keeps listening after each answer
 
 ### 💬 **WhatsApp Automation**
 - Send messages to contacts
@@ -60,10 +71,13 @@
 - Launch websites
 - Play YouTube videos
 - Custom command database (add your own commands)
+- Shows which apps use the most RAM, and frees memory and old temp files after asking
+- Alerts for high RAM or CPU and low battery
+- Downloads files from links and writes notes into Notepad
 
 ### 🎨 **Modern UI**
-- **Glass Morphism Design** - Beautiful, modern interface
-- **SiriWave Animation** - Real-time voice visualization
+- **Arc reactor interface** - Tap it to talk; your words appear as you speak
+- **Live system bar** - RAM, CPU, battery and the active AI engine
 - **Dark Theme** - Easy on the eyes
 - **Chat History** - Track all your interactions
 - **Settings Panel** - Manage profile, commands, and contacts
@@ -93,9 +107,9 @@
 - **Eel** - Python-JavaScript bridge
 - **OpenCV** - Face recognition (cv2.face.LBPHFaceRecognizer)
 - **Speech Recognition** - Google Speech API
-- **pyttsx3** - Text-to-speech
+- **edge-tts / Windows SAPI** - Neural and offline text-to-speech
 - **PyAutoGUI** - Desktop automation
-- **Google Generative AI** - Gemini AI integration
+- **Google Gen AI SDK / Ollama** - Cloud and local AI agent
 - **SQLite3** - Local database
 
 ### Frontend
@@ -126,7 +140,7 @@ Before installation, ensure you have:
 ### 1. Clone the Repository
 
 ```bash
-git clone https://github.com/YOUR_USERNAME/Hey-Dude-Voice-Assistant.git
+git clone https://github.com/tanmayai23/Hey-Dude-Voice-Assistant.git
 cd Hey-Dude-Voice-Assistant
 ```
 
@@ -217,16 +231,19 @@ python run.py
 ```
 
 ### First Launch
-1. **Face Authentication** - Look at the camera (if enabled)
+1. **Face Authentication** - Look at the camera (only if `SKIP_FACE_AUTH=false`)
 2. **Browser Opens** - Interface loads at `http://localhost:8006`
-3. **Say "Hey Dude"** - Activate the voice assistant
-4. **Give Commands** - Start controlling your computer!
+3. **Name your assistant** - Shown once, after the hello screen
+4. **Say "Hey" and the name** - Activate the voice assistant
+5. **Give Commands** - Start controlling your computer!
 
-### Alternative: Skip Face Authentication
+### Turn the Face Login On
+
+The app opens without a face login by default. To require it:
 
 ```bash
 # In .env file, set:
-SKIP_FACE_AUTH=true
+SKIP_FACE_AUTH=false
 ```
 
 ---
@@ -271,6 +288,23 @@ SKIP_FACE_AUTH=true
 "Explain quantum physics"
 ```
 
+### Assistant Commands
+```
+"Good morning"                              (daily briefing)
+"Remind me to call mom in 10 minutes"
+"Remember that my exam is on 5 May"
+"Take a note: buy milk"
+"What's the weather in Delhi"
+"Volume 40" / "Brightness 60" / "Mute"
+"Find my resume and open it"
+"Explain what is on my screen"
+"Summarise the text I copied"
+"Mausam kaisa hai" / "RAM check" / "Saaf kar do"
+"Play lofi on YouTube"
+"Notepad kholo aur likho hello"
+"New chat"                                  (forget this conversation)
+```
+
 ### Settings Commands
 ```
 Click the gear icon to:
@@ -295,11 +329,17 @@ Hey-Dude-Voice-Assistant/
 │   │   ├── sample.py           # Collect face samples
 │   │   └── trainer.py          # Train face model
 │   ├── add_app.py              # Add applications to database
-│   ├── command.py              # Command routing logic
+│   ├── agent.py                # Understands requests, runs steps, asks permission
+│   ├── brain.py                # AI engines (Gemini, Ollama)
+│   ├── tools.py                # Everything the assistant can do
+│   ├── voice.py                # Speech output
+│   ├── monitor.py              # RAM, CPU and battery alerts, clean-up
+│   ├── wake_word.py            # Optional offline wake word
+│   ├── store.py                # Memories, notes, reminders
+│   ├── command.py              # Microphone and UI entry points
 │   ├── config.py               # Settings database operations
 │   ├── database.py             # Database initialization
-│   ├── features.py             # Core features (open, play, etc.)
-│   ├── gemini_ai.py            # Google Gemini AI integration
+│   ├── features.py             # Start sound
 │   ├── helper.py               # Utility functions
 │   └── whatsapp.py             # WhatsApp automation
 ├── Frontend/
@@ -307,14 +347,17 @@ Hey-Dude-Voice-Assistant/
 │   │   ├── Audio/              # Sound effects
 │   │   ├── IMAGES/             # Images and logos
 │   │   └── vendore/            # Third-party libraries
+│   ├── assistant.js            # Activity, permission questions, reminders
 │   ├── controller.js           # Settings panel logic
 │   ├── index.html              # Main UI
 │   ├── main.js                 # Core JavaScript
 │   ├── script.js               # Particle effects
-│   └── style.css               # Styling
+│   ├── style.css               # Styling
+│   ├── vendor/                 # Bundled Bootstrap, icons, jQuery, SiriWave
+│   └── welcome.js              # Hello screen and naming
 ├── .env.example                # Environment template
 ├── .gitignore                  # Git ignore rules
-├── hotword_detection.py        # "Hey Dude" wake word
+├── hotword_detection.py        # "Hey <name>" wake word
 ├── main.py                     # Application startup
 ├── run.py                      # Entry point
 ├── requirements.txt            # Python dependencies
@@ -435,7 +478,7 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 
 **GitHub**: [Your GitHub Profile](https://github.com/YOUR_USERNAME)
 
-**Project Link**: [Hey Dude Voice Assistant](https://github.com/YOUR_USERNAME/Hey-Dude-Voice-Assistant)
+**Project Link**: [Hey Dude Voice Assistant](https://github.com/tanmayai23/Hey-Dude-Voice-Assistant)
 
 ---
 

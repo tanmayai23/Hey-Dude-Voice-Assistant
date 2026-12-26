@@ -308,7 +308,7 @@ body.is-listening-mode .ambient__core {
   align-items: center;
   justify-content: flex-start;
   padding: 8px 36px 24px 36px;
-  overflow: hidden;
+  overflow: hidden auto;
 }
 
 /* Hero */
@@ -406,7 +406,7 @@ body.is-listening-mode .ambient__core {
 
 .reactor {
   position: relative;
-  width: clamp(320px, 40vh, 460px);
+  width: clamp(120px, calc(100vh - 620px), 460px); /* always leaves room for the typing box */
   aspect-ratio: 1 / 1;
   display: grid;
   place-items: center;
@@ -794,7 +794,7 @@ body.is-listening-mode .ambient__core {
   flex-wrap: wrap;
   gap: 8px;
   justify-content: center;
-  max-width: 720px;
+  max-width: 980px;
 }
 .sug {
   background: var(--glass);
@@ -1131,7 +1131,7 @@ body.is-listening-mode .ambient__core {
 .sys-alert {
   position: fixed;
   right: 24px;
-  bottom: 90px;
+  top: 90px; /* clear of the typing box and mic */
   z-index: 60;
   display: flex;
   align-items: center;
@@ -1193,7 +1193,6 @@ body.is-listening-mode .ambient__core {
     left: 12px; right: 12px;
     max-width: none;
     flex-wrap: wrap;
-    bottom: 78px;
   }
   .sys-alert__actions { width: 100%; justify-content: flex-end; }
 }
@@ -1499,3 +1498,161 @@ body.is-listening-mode .ambient__core {
 }
 ::-webkit-scrollbar-thumb:hover { background: var(--red); }
 ::-webkit-scrollbar-track { background: transparent; }
+
+/* ================================================================
+   ASSISTANT — activity, permission question, reminders
+================================================================ */
+[hidden] { display: none !important; }
+
+.hd-activity {
+  position: fixed; top: 78px; left: 50%; transform: translateX(-50%); z-index: 70;
+  display: flex; align-items: center; gap: 12px;
+  padding: 8px 10px 8px 18px;
+  max-width: calc(100% - 32px);
+  background: var(--glass-2); border: 1px solid var(--line-2); border-radius: var(--r-pill);
+  backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+  color: var(--paper-soft); font: 500 13px var(--f-body);
+}
+.hd-confirm {
+  position: fixed; inset: 0; z-index: 2000;
+  display: grid; place-items: center; padding: 20px;
+  background: rgba(5, 5, 8, 0.72); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+}
+.hd-confirm__card {
+  width: min(480px, 100%); padding: 26px 28px;
+  background: var(--bg-2); border: 1px solid var(--red); border-radius: var(--r-lg);
+  box-shadow: var(--shadow-1), var(--glow-red);
+}
+.hd-confirm__card p {
+  margin: 10px 0 22px; max-height: 45vh; overflow-y: auto;
+  color: var(--paper); font: 400 17px/1.5 var(--f-body); overflow-wrap: anywhere;
+}
+.hd-confirm__actions { display: flex; justify-content: flex-end; gap: 10px; }
+.hd-confirm button:focus-visible, .hd-activity button:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+.hd-toasts { position: fixed; top: 90px; left: 24px; z-index: 1900; display: grid; gap: 10px; width: min(340px, calc(100% - 48px)); }
+.hd-toast {
+  display: flex; justify-content: space-between; align-items: start; gap: 12px; padding: 14px 16px;
+  background: rgba(14, 8, 12, 0.94); border: 1px solid var(--gold); border-radius: var(--r);
+  color: var(--paper); font: 500 14px/1.4 var(--f-body);
+}
+.hd-toast button { background: none; border: 0; color: var(--paper-mute); }
+
+/* Laptop-height windows: greeting on one line */
+@media (max-height: 800px) {
+  .hero__title { font-size: 36px; }
+  .hero__line { display: inline; }
+  .reactor { width: clamp(120px, calc(100vh - 560px), 460px); }
+  .reactor-caption { margin-top: 12px; }
+}
+@media (max-height: 690px) {
+  .hero__kicker, .hero__rule, .composer__status { display: none; }
+  .hero { margin-top: 14px; }
+}
+
+/* ================================================================
+   WELCOME — first launch: hello, then name your assistant
+================================================================ */
+.welcome {
+  position: fixed;
+  inset: 0;
+  z-index: 3000;
+  overflow: hidden;
+  background:
+    radial-gradient(60vw 50vh at 22% 108%, rgba(255, 45, 79, 0.34), transparent 70%),
+    radial-gradient(50vw 45vh at 82% 112%, rgba(255, 170, 59, 0.2), transparent 70%),
+    #000;
+  color: #fff;
+  font-family: -apple-system, "SF Pro Display", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+  transition: opacity 0.7s ease, transform 0.7s ease;
+}
+.welcome[hidden] { display: none; }
+.welcome.is-leaving { opacity: 0; transform: scale(1.04); pointer-events: none; }
+
+.welcome__step {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 24px;
+  text-align: center;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(18px);
+  transition: opacity 0.5s ease, transform 0.5s ease, visibility 0s 0.5s;
+}
+.welcome__step.is-on { opacity: 1; visibility: visible; transform: none; transition-delay: 0.15s, 0.15s, 0s; }
+
+.welcome__hello { width: min(620px, 78vw, 95vh); height: auto; overflow: visible; }
+.welcome__hello path {
+  fill: none;
+  stroke-width: 13;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1 2;
+  stroke-dashoffset: 1.05;
+}
+.is-on .welcome__hello path { animation: hello-write 2.8s 0.4s cubic-bezier(0.45, 0.05, 0.35, 1) forwards; }
+.welcome__friend { margin: 0 0 26px; font-size: clamp(28px, 5vw, 46px); font-weight: 300; letter-spacing: 0.02em; }
+.welcome__friend, [data-step="hello"] .welcome__btn { opacity: 0; }
+.is-on .welcome__friend { animation: hello-rise 0.8s 2.8s ease forwards; }
+.is-on[data-step="hello"] .welcome__btn { animation: hello-rise 0.8s 3.3s ease forwards; }
+
+.welcome__title { margin: 0; font-size: clamp(30px, 4.6vw, 52px); font-weight: 600; letter-spacing: -0.02em; overflow-wrap: anywhere; }
+.welcome__sub { margin: 0; min-height: 1.5em; font-size: 17px; color: rgba(255, 255, 255, 0.66); }
+.welcome__error { margin: 0; min-height: 1.4em; font-size: 15px; color: #ff8593; }
+.welcome__input {
+  width: min(460px, 84vw);
+  margin: 18px 0 6px;
+  padding: 10px 4px;
+  border: 0;
+  border-bottom: 1.5px solid rgba(255, 255, 255, 0.3);
+  outline: 0;
+  background: none;
+  color: #fff;
+  font: inherit;
+  font-size: clamp(28px, 4vw, 42px);
+  font-weight: 500;
+  text-align: center;
+  transition: border-color 0.2s;
+}
+.welcome__input:focus { border-color: var(--red); }
+.welcome__input::placeholder { color: rgba(255, 255, 255, 0.22); }
+.welcome__chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-bottom: 14px; }
+.welcome__chips button {
+  padding: 8px 18px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: var(--r-pill);
+  background: rgba(255, 255, 255, 0.07);
+  color: #fff;
+  font: inherit;
+  font-size: 15px;
+}
+.welcome__chips button:hover { background: rgba(255, 255, 255, 0.16); }
+.welcome__btn {
+  padding: 13px 38px;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: #fff;
+  color: #000;
+  font: inherit;
+  font-size: 17px;
+  font-weight: 600;
+  transition: opacity 0.2s, transform 0.2s;
+}
+.welcome__btn:hover:not(:disabled) { transform: scale(1.03); }
+.welcome__btn:disabled { opacity: 0.3; }
+.welcome__btn:focus-visible, .welcome__chips button:focus-visible { outline: 2px solid var(--red-soft); outline-offset: 3px; }
+
+.brand__name { text-transform: uppercase; }
+
+@keyframes hello-write { to { stroke-dashoffset: 0; } }
+@keyframes hello-rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .welcome, .welcome__step { transition: none; }
+  .is-on .welcome__hello path { animation: none; stroke-dashoffset: 0; }
+  .is-on .welcome__friend, .is-on[data-step="hello"] .welcome__btn { animation: none; opacity: 1; }
+}

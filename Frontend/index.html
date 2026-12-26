@@ -7,25 +7,61 @@
 
     <link rel="icon" type="image/png" href="assets(%20images%20)/IMAGES/hey-dude-logo.png" />
 
-    <!-- Syne (display, geometric futurist) + Outfit (body) -->
+    <!-- Libraries are bundled in vendor/ so the app opens without internet; only these fonts load online, without blocking.
+         Syne (display, geometric futurist) + Outfit (body) -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
       href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=Outfit:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
       rel="stylesheet"
+      media="print"
+      onload="this.media = 'all'"
     />
 
-    <link
-      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css"
-      rel="stylesheet"
-      integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB"
-      crossorigin="anonymous"
-    />
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" />
+    <link rel="stylesheet" href="vendor/bootstrap.min.css" />
+    <link rel="stylesheet" href="vendor/bootstrap-icons.css" />
     <link rel="stylesheet" href="style.css" />
   </head>
 
   <body class="theme-jarvis">
+    <!-- ======================== WELCOME ======================== -->
+    <section class="welcome" id="Welcome" role="dialog" aria-modal="true" aria-label="Welcome">
+      <div class="welcome__step" data-step="hello">
+        <svg class="welcome__hello" viewBox="20 10 470 185" role="img" aria-label="hello">
+          <defs>
+            <linearGradient id="HelloInk" gradientUnits="userSpaceOnUse" x1="40" y1="0" x2="470" y2="0">
+              <stop offset="0" stop-color="#ffffff" />
+              <stop offset="0.55" stop-color="#ff9aa8" />
+              <stop offset="1" stop-color="#ff2d4f" />
+            </linearGradient>
+          </defs>
+          <path pathLength="1" stroke="url(#HelloInk)" d="M40,165 C75,140 110,75 108,42 C107,22 88,24 84,50 C78,90 72,135 68,172 C76,130 96,100 114,102 C132,104 124,135 122,152 C120,170 134,174 148,164 C172,148 200,128 198,110 C196,96 174,98 168,122 C162,150 172,172 194,172 C212,172 228,160 240,146 C268,112 288,70 284,42 C281,22 262,28 258,58 C253,95 250,130 254,152 C257,170 272,176 288,164 C318,138 344,80 340,42 C337,22 318,28 314,58 C309,95 306,130 310,152 C313,170 328,176 344,164 C360,152 366,128 384,112 C404,98 428,106 430,134 C431,160 408,176 390,172 C368,167 366,132 386,112 C400,100 420,118 440,118 C452,118 462,112 470,104" />
+        </svg>
+        <p class="welcome__friend">friend</p>
+        <button type="button" class="welcome__btn" id="WelcomeStart">Get started</button>
+      </div>
+
+      <form class="welcome__step" data-step="name" id="WelcomeForm" autocomplete="off">
+        <h1 class="welcome__title">Name your assistant</h1>
+        <p class="welcome__sub">Pick something easy to say out loud.</p>
+        <input class="welcome__input" id="WelcomeName" type="text" maxlength="20" placeholder="Jarvis" aria-label="Assistant name" spellcheck="false" />
+        <div class="welcome__chips">
+          <button type="button" data-name="Jarvis">Jarvis</button>
+          <button type="button" data-name="Friday">Friday</button>
+          <button type="button" data-name="Nova">Nova</button>
+          <button type="button" data-name="Hey Dude">Hey Dude</button>
+        </div>
+        <p class="welcome__sub" id="WelcomeHint"></p>
+        <p class="welcome__error" id="WelcomeError" role="alert"></p>
+        <button type="submit" class="welcome__btn" id="WelcomeSave" disabled>Continue</button>
+      </form>
+
+      <div class="welcome__step" data-step="ready">
+        <h1 class="welcome__title">Hi boss, I’m <span data-assistant-name>Hey Dude</span>.</h1>
+        <p class="welcome__sub">Everything is ready.</p>
+      </div>
+    </section>
+
     <!-- ======================== ATMOSPHERE ======================== -->
     <div class="ambient" aria-hidden="true">
       <span class="ambient__core"></span>
@@ -45,8 +81,8 @@
           </svg>
         </span>
         <span class="brand__lock">
-          <span class="brand__name">HEY DUDE</span>
-          <span class="brand__class">PERSONAL INTELLIGENCE — V1</span>
+          <span class="brand__name" data-assistant-name>Hey Dude</span>
+          <span class="brand__class">PERSONAL INTELLIGENCE — V2</span>
         </span>
       </a>
 
@@ -214,7 +250,7 @@
           <!-- Status line under composer -->
           <div class="composer__status">
             <span class="composer__hint" id="ComposerHint">
-              <kbd>ctrl</kbd>+<kbd>shift</kbd>+<kbd>j</kbd> to talk · <kbd>esc</kbd> to close
+              <kbd>ctrl</kbd>+<kbd>shift</kbd>+<kbd>j</kbd> to talk · <kbd>esc</kbd> to stop
             </span>
             <span class="composer__live" id="ComposerLive" hidden>
               <span class="composer__live-dot"></span>
@@ -231,6 +267,13 @@
           <button class="sug" data-cmd="open whatsapp web">whatsapp</button>
           <button class="sug" data-cmd="boss kuch interesting batao mujhe">kuch sunao</button>
           <button class="sug" data-cmd="aaj khane me kya banaun boss">khana ideas</button>
+          <button class="sug" data-cmd="daily briefing">briefing</button>
+          <button class="sug" data-cmd="look at my screen and explain what is on it">explain screen</button>
+          <button class="sug" data-cmd="summarise the text I copied">summarise copied</button>
+          <button class="sug" data-cmd="ram check">ram check</button>
+          <button class="sug" data-cmd="take a screenshot">screenshot</button>
+          <button class="sug" data-cmd="reminders">reminders</button>
+          <button class="sug" data-cmd="notes">notes</button>
         </div>
       </section>
 
@@ -251,7 +294,7 @@
       <div id="geminiResponse" class="response" hidden>
         <header class="response__head">
           <span class="response__sigil"><i class="bi bi-stars"></i></span>
-          <span class="response__title">Hey Dude responds</span>
+          <span class="response__title"><span data-assistant-name>Hey Dude</span> responds</span>
           <button class="ic-btn ic-btn--sm" onclick="closeGeminiResponse()" aria-label="Close">
             <i class="bi bi-x-lg"></i>
           </button>
@@ -272,8 +315,8 @@
           <span class="dock__value" id="DockVoice">STANDBY</span>
         </div>
         <div class="dock__cluster">
-          <span class="dock__label">UPLINK</span>
-          <span class="dock__value" id="DockUplink">SECURE</span>
+          <span class="dock__label">AI</span>
+          <span class="dock__value" id="DockUplink">STANDBY</span>
         </div>
 
         <!-- Live system mini-stats — RAM / CPU / Battery -->
@@ -318,11 +361,29 @@
           <i class="bi bi-github"></i>
         </a>
         <span class="dock__launch-divider" aria-hidden="true"></span>
-        <button class="dock__reset" id="ResetChatBtn" title="Reset conversation">
+        <button class="dock__reset" id="ResetChatBtn" title="New conversation">
           <i class="bi bi-arrow-counterclockwise"></i>
         </button>
       </div>
     </footer>
+
+    <!-- ======================== ASSISTANT: activity, permission, reminders ======================== -->
+    <div class="hd-activity" id="activity" role="status" hidden>
+      <span class="composer__live-dot"></span>
+      <span id="activityText"></span>
+      <button type="button" class="ghost-btn ghost-btn--sm" id="stopBtn">Stop</button>
+    </div>
+    <div class="hd-confirm" id="confirmBox" role="alertdialog" aria-modal="true" aria-labelledby="confirmText" hidden>
+      <div class="hd-confirm__card">
+        <div class="canvas__kicker">PERMISSION</div>
+        <p id="confirmText"></p>
+        <div class="hd-confirm__actions">
+          <button type="button" class="ghost-btn" id="confirmNo">No</button>
+          <button type="button" class="primary-btn" id="confirmYes">Yes</button>
+        </div>
+      </div>
+    </div>
+    <div class="hd-toasts" id="toasts"></div>
 
     <!-- ======================== SYSTEM ALERT TOAST ======================== -->
     <div class="sys-alert" id="SysAlert" hidden role="alertdialog" aria-live="polite">
@@ -392,6 +453,7 @@
                   <div class="nav flex-column nav-pills me-3 jarvis-pills" role="tablist" aria-orientation="vertical">
                     <button class="nav-link active" id="ProfileTab-tab" data-bs-toggle="pill" data-bs-target="#ProfileTab" type="button" role="tab">VIEW</button>
                     <button class="nav-link" id="EditProfileTab-tab" data-bs-toggle="pill" data-bs-target="#EditProfileTab" type="button" role="tab">EDIT</button>
+                    <button class="nav-link" id="AssistantTab-tab" data-bs-toggle="pill" data-bs-target="#AssistantTab" type="button" role="tab">ASSISTANT</button>
                   </div>
                   <div class="tab-content flex-grow-1">
                     <div class="tab-pane fade show active" id="ProfileTab" role="tabpanel">
@@ -402,6 +464,17 @@
                           <span>Mobile</span><strong id="MobileNo">—</strong>
                           <span>Email</span><strong id="Email">—</strong>
                           <span>City</span><strong id="City" class="text-capitalize">—</strong>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="tab-pane fade" id="AssistantTab" role="tabpanel">
+                      <div class="settings-block">
+                        <p class="muted">What your assistant is called. Say “Hey” and this name to wake it.</p>
+                        <input type="text" class="jarvis-input mb-2" id="InputAssistantName" maxlength="20" aria-label="Assistant name" />
+                        <p class="muted" id="AssistantNameResult" role="status"></p>
+                        <div class="text-end">
+                          <button type="button" id="ReplayWelcome" class="ghost-btn">Replay welcome</button>
+                          <button type="button" id="SaveAssistantName" class="primary-btn">SAVE</button>
                         </div>
                       </div>
                     </div>
@@ -474,7 +547,7 @@
                         <p class="muted">Roster — used by WhatsApp commands.</p>
                         <div class="table-scroll">
                           <table class="table jarvis-table">
-                            <thead><tr><th>#</th><th>NAME</th><th>MOBILE</th><th>CITY</th><th></th></tr></thead>
+                            <thead><tr><th>#</th><th>NAME</th><th>MOBILE</th><th>EMAIL</th><th></th></tr></thead>
                             <tbody id="ContactTableData"></tbody>
                           </table>
                         </div>
@@ -485,7 +558,7 @@
                         <p class="muted">Name and mobile required.</p>
                         <input type="text" class="jarvis-input mb-2" id="InputContactName" placeholder="Name" required />
                         <input type="tel" class="jarvis-input mb-2" id="InputContactMobileNo" placeholder="Mobile" required />
-                        <input type="text" class="jarvis-input mb-3" id="InputContactCity" placeholder="City" required />
+                        <input type="email" class="jarvis-input mb-3" id="InputContactEmail" placeholder="Email (optional)" />
                         <div class="text-end">
                           <button id="AddContactBtn" class="primary-btn">ENROLL</button>
                         </div>
@@ -501,16 +574,14 @@
     </div>
 
     <!-- Scripts -->
-    <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.6.4/jquery.min.js"></script>
-    <script
-      src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"
-      integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI"
-      crossorigin="anonymous"
-    ></script>
-    <script src="https://unpkg.com/siriwave/dist/siriwave.umd.min.js"></script>
+    <script src="vendor/jquery.min.js"></script>
+    <script src="vendor/bootstrap.bundle.min.js"></script>
+    <script src="vendor/siriwave.umd.min.js"></script>
     <script src="/eel.js"></script>
+    <script src="welcome.js"></script>
     <script src="main.js"></script>
     <script src="controller.js"></script>
+    <script src="assistant.js"></script>
 
     <script>
       $(function () {
@@ -520,11 +591,6 @@
               .find(".status-text").text("online");
           });
         }
-        $(document).keyup(function (e) {
-          if (e.key === "Escape" && !$(".modal.show, .offcanvas.show").length) {
-            if (confirm("Close Hey Dude?")) eel.close_app();
-          }
-        });
       });
     </script>
   </body>

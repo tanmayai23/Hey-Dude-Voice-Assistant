@@ -103,9 +103,16 @@ contacts.csv
 *.csv
 
 # Face recognition training data (contains personal face data)
+# CRITICAL: These contain your personal face images - NEVER upload!
+Backend/auth/trainer/
+Backend/auth/trainer/*
 Backend/auth/trainer/trainer.yml
+Backend/auth/samples/
+Backend/auth/samples/*
 Backend/auth/samples/*.jpg
 Backend/auth/samples/*.png
+Backend/auth/samples/*.jpeg
+Backend/auth/samples/*.bmp
 
 # Environments
 .env
@@ -177,5 +184,12 @@ node_modules/
 test_*.py
 Backend/test_db_integration.py
 
-# Cached Kokoro TTS clips (regenerated on demand)
+# Cached Kokoro TTS clips
 Backend/tts_cache/
+
+# Server logs
+server.out
+server.err
+
+# Promo pictures and videos (over the 100 MB limit of GitHub)
+Hey Dude ( Voice Assistant ) images/

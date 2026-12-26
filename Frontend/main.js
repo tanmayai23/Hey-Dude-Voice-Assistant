@@ -5,6 +5,7 @@
      than continuous=true which throws InvalidStateError on long sessions).
    - Real-time mic level meter via AudioContext + AnalyserNode so the user
      can SEE the mic is receiving audio even before words are recognized.
+   - If the browser cannot listen, Python's microphone takes over.
    - Auto-finalize after 4s of silence; manual stop sends what's gathered.
    - Aggregates final transcripts across sessions so long sentences work.
 
@@ -93,6 +94,8 @@ $(function () {
       if (!s || !s.ok) return;
       setStatBar("StatRamBar", "StatRam", s.ram);
       setStatBar("StatCpuBar", "StatCpu", s.cpu);
+      $("#DockSystem").text(s.ram >= 90 || s.cpu >= 90 ? "HIGH LOAD" : "NOMINAL");
+      $("#DockUplink").text(s.ai);
       var batWrap = document.getElementById("StatBatWrap");
       if (s.battery !== null && s.battery !== undefined) {
         if (batWrap) batWrap.hidden = false;
@@ -108,14 +111,14 @@ $(function () {
   // ============================================================
   // System alert toast — pushed from Python monitor
   // ============================================================
-  window.systemAlert = function (payload) {
+  function systemAlert(payload) {
     var a = document.getElementById("SysAlert");
     if (!a) return;
     var msg = document.getElementById("SysAlertMsg");
     var detail = document.getElementById("SysAlertDetail");
     var text = "Boss, dhyan do.";
     if (payload.type === "ram") {
-      text = "Boss, RAM " + payload.value + "% use ho rahi hai — saaf kar dun?";
+      text = "Boss, RAM " + payload.value + "% use ho rahi hai — saaf kar dun? (2 din se purani temp files delete hongi)";
     } else if (payload.type === "cpu") {
       text = "Boss, CPU " + payload.value + "% pe stuck hai — kuch bhari chal raha hai.";
     } else if (payload.type === "battery") {
@@ -128,18 +131,20 @@ $(function () {
         .map(function (p) { return p.name + " " + p.rss_mb + "MB"; })
         .join(" · ");
     }
+    $("#SysAlertYes").prop("hidden", payload.type !== "ram"); // only RAM has something to clean
+    $("#SysAlertNo").text(payload.type === "ram" ? "Nahi" : "OK");
     a.hidden = false;
-  };
+  }
 
-  window.systemAlertResolved = function (r) {
+  function systemAlertResolved(r) {
     var a = document.getElementById("SysAlert");
     if (!a) return;
     var msg = document.getElementById("SysAlertMsg");
     if (msg) {
-      msg.textContent = "Saaf ho gaya boss, " + (r && r.freed_mb ? r.freed_mb : 0) + " MB free kar diya.";
+      msg.textContent = r && r.message ? r.message : "Cleanup me dikkat aayi boss.";
     }
-    setTimeout(function () { a.hidden = true; }, 2500);
-  };
+    setTimeout(function () { a.hidden = true; }, 5000);
+  }
 
   $("#SysAlertYes").on("click", function () {
     if (typeof eel !== "undefined" && eel.run_cleanup) {
@@ -156,8 +161,8 @@ $(function () {
 
   // Expose so Python's `eel.systemAlert(...)()` push can call us
   if (typeof eel !== "undefined" && eel.expose) {
-    eel.expose(window.systemAlert, "systemAlert");
-    eel.expose(window.systemAlertResolved, "systemAlertResolved");
+    eel.expose(systemAlert, "systemAlert");
+    eel.expose(systemAlertResolved, "systemAlertResolved");
   }
 
   // ============================================================
@@ -257,6 +262,7 @@ $(function () {
     $("#OrbCaption").text("ready when you are");
   };
   window.closeGeminiResponse = function () {
+    eel.stop_assistant(); // also stop reading it aloud
     $("#geminiResponse").fadeOut(180, function () {
       $(this).attr("hidden", true);
     });
@@ -270,6 +276,8 @@ $(function () {
   // ============================================================
   let siriWave = null;
   let isListening = false;
+  let pythonListening = false; // the Python microphone is in use, not the browser's
+  const IDLE_CAPTION = "tap the reactor or hit the mic";
 
   function ensureSiriWave() {
     if (siriWave) return true;
@@ -316,17 +324,28 @@ $(function () {
     $("#DockVoice").text("STANDBY");
     document.body.classList.remove("is-listening-mode");
     isListening = false;
+    pythonListening = false;
     stopMicMeter();
   }
 
-  window.closeSiriWave = function () { hideLiveBar(); };
-  window.activateMicFromHotword = function () {
-    if (isListening) return;
-    triggerListen();
+  window.closeSiriWave = function () {
+    hideLiveBar();
+    $("#OrbCaption").text(IDLE_CAPTION);
   };
+  // "Hey Dude" uses the Python microphone: it also works when this window is in the background.
+  window.activateMicFromHotword = function () {
+    if (!isListening) startPythonListen();
+  };
+  // After a spoken answer Python keeps listening for a follow-up.
+  function setListening() {
+    showLiveBar();
+    isListening = pythonListening = true;
+    $("#OrbCaption").text("listening for a follow-up");
+  }
   if (typeof eel !== "undefined" && eel.expose) {
     eel.expose(closeSiriWave, "closeSiriWave");
     eel.expose(activateMicFromHotword, "activateMicFromHotword");
+    eel.expose(setListening, "setListening");
   }
 
   window.receiveRecognitionResult = function (text) {
@@ -334,15 +353,14 @@ $(function () {
       $("#SiriMessage").text("didn't catch that — try once more");
       return;
     }
-    $("#SiriMessage").text(text);
-    const sysMessages = ["Listening", "Yes,", "How can I help", "Can you repeat", "You typed", "Thinking"];
-    const isSystem = sysMessages.some((s) => text.includes(s));
-    if (!isSystem) {
-      $("#ChatBox").val(text).trigger("input");
-      addToHistory(text, "voice");
-      $("#Orb").removeClass("is-listening").addClass("is-thinking");
-      $("#OrbCaption").text("processing");
+    if (text === "Can you repeat?") {
+      $("#OrbCaption").text("can you repeat?");
+      return;
     }
+    hideLiveBar();
+    addToHistory(text, "voice");
+    $("#Orb").addClass("is-thinking");
+    $("#OrbCaption").text(text);
   };
   if (typeof eel !== "undefined" && eel.expose) {
     eel.expose(receiveRecognitionResult, "receiveRecognitionResult");
@@ -451,12 +469,12 @@ $(function () {
     if (session) { try { session.abort(); } catch (e) {} session = null; }
     hideLiveBar();
     $("#OrbCaption").text("processing");
-    sendText(text);
+    sendText(text, "voice");
   }
 
   function buildSession() {
     const r = new BrowserSR();
-    r.lang = navigator.language && navigator.language.startsWith("en") ? navigator.language : "en-IN";
+    r.lang = "en-IN"; // same as the Python side; copes best with Hinglish
     r.continuous = false;       // Chrome handles short sessions much better
     r.interimResults = true;
     r.maxAlternatives = 1;
@@ -482,17 +500,13 @@ $(function () {
 
     r.onerror = function (event) {
       console.warn("SR error:", event.error);
-      if (event.error === "not-allowed" || event.error === "service-not-allowed") {
+      if (["not-allowed", "service-not-allowed", "network", "audio-capture", "language-not-supported"].includes(event.error)) {
+        // The browser cannot listen; let Python use the microphone instead.
+        clearSilence();
         userStopped = true;
+        session = null;
         hideLiveBar();
-        $("#SiriMessage").text("microphone blocked — click the lock icon in the address bar");
-        $("#OrbCaption").text("mic permission needed");
-      } else if (event.error === "audio-capture") {
-        userStopped = true;
-        hideLiveBar();
-        $("#SiriMessage").text("no microphone detected");
-      } else if (event.error === "network") {
-        // Keep going — sometimes the next session works.
+        startPythonListen();
       } else if (event.error === "no-speech" || event.error === "aborted") {
         // Will be handled by onend → restart cycle
       }
@@ -526,6 +540,8 @@ $(function () {
       startPythonListen();
       return;
     }
+
+    eel.stop_assistant(); // stop talking, or the microphone would hear it
 
     // Reset state
     finalAggregate = "";
@@ -561,9 +577,10 @@ $(function () {
     try { if (eel.playassistantsound) eel.playassistantsound(); } catch (e) {}
     showLiveBar();
     startMicMeter();
+    $("#OrbCaption").text("listening");
     try {
       eel.start_listen();
-      isListening = true;
+      isListening = pythonListening = true;
       $("#MicBtn").addClass("active");
     } catch (err) {
       hideLiveBar();
@@ -572,13 +589,18 @@ $(function () {
 
   function stopListen() {
     clearSilence();
+    if (pythonListening) {
+      eel.stop_assistant();
+      closeSiriWave();
+      return;
+    }
     userStopped = true;
     if (session) { try { session.abort(); } catch (e) {} session = null; }
     const collected = currentSpoken();
     hideLiveBar();
     if (collected) {
       $("#OrbCaption").text("processing");
-      sendText(collected);
+      sendText(collected, "voice");
     } else {
       $("#OrbCaption").text("tap the reactor or hit the mic");
     }
@@ -605,16 +627,27 @@ $(function () {
     }
   });
 
+  // Esc throws away what was heard and stops talking, listening and working
+  $(document).on("keyup", function (e) {
+    if (e.key !== "Escape" || $(".modal.show, .offcanvas.show").length) return;
+    if (isListening) {
+      finalAggregate = currentInterim = "";
+      $("#ChatBox").val("").trigger("input");
+      stopListen();
+    }
+    eel.stop_assistant();
+  });
+
   // ============================================================
   // Composer (text)
   // ============================================================
-  function sendText(message) {
+  function sendText(message, type = "text") {
     if (!message || !message.trim()) return;
-    addToHistory(message, "text");
+    addToHistory(message, type);
     $("#ChatBox").val("").trigger("input");
     $("#Orb").addClass("is-thinking");
     $("#OrbCaption").text("processing");
-    try { eel.allCommands(message); } catch (err) { console.error(err); }
+    try { type === "voice" ? eel.voice_command(message) : eel.allCommands(message); } catch (err) { console.error(err); }
   }
 
   function showHideSend(value) {

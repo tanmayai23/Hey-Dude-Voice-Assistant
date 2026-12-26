@@ -1,16 +1,16 @@
-// Hey Dude — Settings, profile, commands and contacts management
+// Escape text before putting it into HTML
+const esc = (text) => $("<div>").text(text == null ? "" : text).html();
+
+// Settings: profile, commands and contacts
 $(document).ready(function () {
-  // Legacy hooks still exposed for backward compatibility with backend
   function DisplayMessage(message) {
     $("#SiriMessage").text(message || "");
   }
   function ShowHood() {
     $("#LiveBar").attr("hidden", true);
   }
-  if (typeof eel !== "undefined" && eel.expose) {
-    eel.expose(DisplayMessage, "DisplayMessage");
-    eel.expose(ShowHood, "ShowHood");
-  }
+  eel.expose(DisplayMessage, "DisplayMessage");
+  eel.expose(ShowHood, "ShowHood");
 
   // ===== PROFILE MANAGEMENT =====
   
@@ -71,8 +71,8 @@ $(document).ready(function () {
           $('#TableData').append(`
             <tr>
               <td>${index + 1}</td>
-              <td>${cmd.name}</td>
-              <td>${cmd.path}</td>
+              <td>${esc(cmd.name)}</td>
+              <td>${esc(cmd.path)}</td>
               <td><button class="btn btn-sm btn-danger delete-sys-cmd" data-id="${cmd.id}">Delete</button></td>
             </tr>
           `);
@@ -132,8 +132,8 @@ $(document).ready(function () {
           $('#WebTableData').append(`
             <tr>
               <td>${index + 1}</td>
-              <td>${cmd.name}</td>
-              <td>${cmd.url}</td>
+              <td>${esc(cmd.name)}</td>
+              <td>${esc(cmd.url)}</td>
               <td><button class="btn btn-sm btn-danger delete-web-cmd" data-id="${cmd.id}">Delete</button></td>
             </tr>
           `);
@@ -193,9 +193,9 @@ $(document).ready(function () {
           $('#ContactTableData').append(`
             <tr>
               <td>${index + 1}</td>
-              <td>${contact.name}</td>
-              <td>${contact.mobile}</td>
-              <td>${contact.address || '-'}</td>
+              <td>${esc(contact.name)}</td>
+              <td>${esc(contact.mobile)}</td>
+              <td>${esc(contact.email || '-')}</td>
               <td><button class="btn btn-sm btn-danger delete-contact" data-id="${contact.id}">Delete</button></td>
             </tr>
           `);
@@ -208,7 +208,7 @@ $(document).ready(function () {
   $('#AddContactBtn').click(function() {
     const name = $('#InputContactName').val().trim();
     const mobile = $('#InputContactMobileNo').val().trim();
-    const address = $('#InputContactCity').val().trim();
+    const email = $('#InputContactEmail').val().trim();
 
     if (!name || !mobile) {
       alert('Name and Mobile are required');
@@ -216,12 +216,12 @@ $(document).ready(function () {
     }
 
     if (typeof eel !== 'undefined' && typeof eel.add_contact === 'function') {
-      eel.add_contact(name, mobile, address)(function(result) {
+      eel.add_contact(name, mobile, email)(function(result) {
         if (result.success) {
           alert('Contact added successfully!');
           $('#InputContactName').val('');
           $('#InputContactMobileNo').val('');
-          $('#InputContactCity').val('');
+          $('#InputContactEmail').val('');
           loadContacts();
         } else {
           alert('Error: ' + result.error);
