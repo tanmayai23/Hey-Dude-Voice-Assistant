@@ -115,6 +115,9 @@ def search_and_open_contact(contact_name):
 
 def send_whatsapp_message(contact_name, message):
     """Send WhatsApp message to a contact via Desktop app"""
+    from Backend.agent import ask_permission
+    if not ask_permission(f'Send this WhatsApp message to {contact_name}? "{message}"', by_voice=True):
+        return False, "You didn't say yes, so nothing was sent"
     try:
         # Open WhatsApp Desktop
         if not open_whatsapp_desktop():
@@ -146,6 +149,9 @@ def send_whatsapp_message(contact_name, message):
 
 def make_whatsapp_call(contact_name, call_type="voice"):
     """Make WhatsApp voice or video call via Desktop app"""
+    from Backend.agent import ask_permission
+    if not ask_permission(f"Start a WhatsApp {call_type} call with {contact_name}?", by_voice=True):
+        return False, "You didn't say yes, so no call was started"
     try:
         # Open WhatsApp Desktop
         if not open_whatsapp_desktop():
@@ -316,7 +322,7 @@ def whatsapp_handler(query, from_command_py=None):
                 speak_text("Message sent")
                 eel.receiveRecognitionResult(f"✅ Sent to {final_contact_name}")()
             else:
-                speak_text("Failed to send")
+                speak_text(result_msg)
                 eel.receiveRecognitionResult(f"❌ {result_msg}")()
         
         # Voice call flow

@@ -1,492 +1,228 @@
-# 🎙️ Hey Dude - AI Voice Assistant
-
 <div align="center">
 
-![Hey Dude, your personal assistant for Windows](Frontend/assets(%20images%20)/IMAGES/hey-dude-banner.png)
+![Hey Dude, your personal assistant for Windows](docs/banner.png)
 
-**An intelligent voice-controlled desktop assistant powered by Google Gemini AI**
+# Hey Dude
 
-[![Python](https://img.shields.io/badge/Python-3.8+-blue.svg)](https://www.python.org/)
-[![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
-[![Face Recognition](https://img.shields.io/badge/Security-Face%20Authentication-red.svg)](Backend/auth/)
+**Talk to your Windows laptop in English or Hinglish. It opens apps, sends WhatsApp messages, sets reminders, explains what is on your screen, and asks before doing anything risky.**
+
+[![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
+[![Platform: Windows](https://img.shields.io/badge/Platform-Windows-0078D4)](#-quickstart)
+[![AI: Gemini or Ollama](https://img.shields.io/badge/AI-Gemini%20or%20Ollama-ff3355)](#-choose-the-ai)
+[![License: MIT](https://img.shields.io/badge/License-MIT-5b5cff)](LICENSE)
+
+[Quickstart](#-quickstart) · [What you can say](#-what-you-can-say) · [How it works](#-how-it-works) · [Privacy](#-privacy) · [Preview the interface](https://hey-dude-voice-assistant.vercel.app)
+
+![Demo: the hello screen, naming the assistant Nova, then setting a reminder by typing](docs/demo.webp)
 
 </div>
 
----
+## ✨ Highlights
 
-## 📋 Table of Contents
+- **You name it.** Call it Nova, Jarvis or anything else, then wake it with "Hey Nova".
+- **It does several things from one sentence.** "Open Chrome, set the volume to 20 and note that I need milk."
+- **It asks first.** WhatsApp messages and calls, clean-up, sleep, restart and shutdown all wait for your yes.
+- **Everyday commands need no AI key.** Volume, reminders, weather, notes and more are understood on your laptop.
+- **Pick your AI.** Google Gemini in the cloud, or a local model through Ollama.
+- **It understands Hinglish.** "Mausam kaisa hai", "volume badha do", "screenshot le lo".
 
-- [Features](#-features)
-- [Demo](#-demo)
-- [Tech Stack](#-tech-stack)
-- [Prerequisites](#-prerequisites)
-- [Installation](#-installation)
-- [Configuration](#-configuration)
-- [Usage](#-usage)
-- [Voice Commands](#-voice-commands)
-- [Project Structure](#-project-structure)
-- [Security](#-security)
-- [Troubleshooting](#-troubleshooting)
-- [Contributing](#-contributing)
-- [License](#-license)
+| Hello screen | Main screen |
+|:---:|:---:|
+| ![Hello friend screen with floating task cards](docs/hello.webp) | ![Main screen with the glowing orb and a greeting](docs/home.webp) |
+| **A reply** | **Asking permission** |
+| ![A reminder confirmed under the orb](docs/reply.webp) | ![A yes or no question before shutting down the laptop](docs/permission.webp) |
 
----
+## 🚀 Quickstart
 
-## ✨ Features
+You need Windows, [Python 3.11 or newer](https://www.python.org/downloads/), Microsoft Edge and a microphone. It is developed and tested on Windows 11 with Python 3.13.
 
-### 🔐 **Security**
-- **Face Authentication** - Secure login using facial recognition (LBPH algorithm)
-- **Local storage** - Contacts, notes, reminders and memories stay in a database on your PC
-- **What goes online** - Speech is recognised by Google; replies are voiced by Microsoft unless `HEYDUDE_VOICE=offline`; requests, remembered facts, and any screen or clipboard text you ask about go to Gemini unless `AI_PROVIDER=ollama`
-
-### 🎤 **Voice Control**
-- **Your own name for it** - A welcome screen asks what to call your assistant; rename it any time in Settings > Profile > Assistant
-- **Hotword Detection** - Wake it with "Hey" and its name ("Hey Dude" always works)
-- **Natural Language Processing** - Understands conversational commands
-- **Speech Recognition** - Powered by Google Speech Recognition
-- **Text-to-Speech** - Natural voice responses
-
-### 🤖 **AI Agent**
-- **Multi-step tasks** - "Open Chrome, set the volume to 20 and note that I need milk"
-- **Swappable AI** - Google Gemini, or a free local model through Ollama
-- **Remembers** - Follow-up questions work, and "remember that..." is kept for good
-- **Sees your screen** - "Explain this error on my screen" (Gemini or a local vision model)
-- **Live web search** - Current facts through Gemini with Google Search
-- **Asks first** - WhatsApp messages, calls, sleep, restart and shutdown always need your yes
-- **Works without AI** - Volume, reminders, weather, briefing and more are instant and need no key
-
-### ⏰ **Everyday Help**
-- Daily briefing, weather, news, reminders, timers, notes and file search
-- Natural neural voice (English and Hindi) that you can interrupt with Esc, Stop or "Hey Dude"
-- Hands-free follow-ups: it keeps listening after each answer
-
-### 💬 **WhatsApp Automation**
-- Send messages to contacts
-- Make voice calls
-- Make video calls
-- Automated contact lookup from database
-
-### 🖥️ **System Control**
-- Open desktop applications
-- Launch websites
-- Play YouTube videos
-- Custom command database (add your own commands)
-- Shows which apps use the most RAM, and frees memory and old temp files after asking
-- Alerts for high RAM or CPU and low battery
-- Downloads files from links and writes notes into Notepad
-
-### 🎨 **Modern UI**
-- **Living orb** - Tap it to talk; it moves with your voice, and your words appear as you speak
-- **Live system bar** - RAM, CPU, battery and the active AI engine
-- **Dark Theme** - Easy on the eyes
-- **Chat History** - Track all your interactions
-- **Settings Panel** - Manage profile, commands, and contacts
-
----
-
-## 🎬 Demo
-
-### Main Interface
-- Circular orb interface with particle effects
-- Real-time SiriWave animation during voice recognition
-- Search bar for text commands
-- Chat history sidebar
-
-### Key Interactions
-1. **Say "Hey Dude"** → Assistant activates
-2. **Give command** → "Open WhatsApp and send message"
-3. **Ask question** → "What is artificial intelligence?"
-4. **Type in search bar** → Instant command execution
-
----
-
-## 🛠️ Tech Stack
-
-### Backend
-- **Python 3.8+**
-- **Eel** - Python-JavaScript bridge
-- **OpenCV** - Face recognition (cv2.face.LBPHFaceRecognizer)
-- **Speech Recognition** - Google Speech API
-- **edge-tts / Windows SAPI** - Neural and offline text-to-speech
-- **PyAutoGUI** - Desktop automation
-- **Google Gen AI SDK / Ollama** - Cloud and local AI agent
-- **SQLite3** - Local database
-
-### Frontend
-- **HTML5/CSS3/JavaScript**
-- **Bootstrap 5.3** - UI framework
-- **jQuery** - DOM manipulation
-- **SiriWave** - Voice visualization
-- **Bootstrap Icons** - Icon library
-- **Textillate.js** - Text animations
-
----
-
-## 📦 Prerequisites
-
-Before installation, ensure you have:
-
-- **Python 3.8 or higher**
-- **Microphone** - For voice input
-- **Webcam** - For face authentication (optional)
-- **Internet Connection** - For speech recognition and Gemini AI
-- **WhatsApp Desktop** - For WhatsApp automation (optional)
-- **Google Gemini API Key** - [Get it here](https://makersuite.google.com/app/apikey)
-
----
-
-## 🚀 Installation
-
-### 1. Clone the Repository
-
-```bash
+```powershell
 git clone https://github.com/tanmayai23/Hey-Dude-Voice-Assistant.git
 cd Hey-Dude-Voice-Assistant
-```
-
-### 2. Create Virtual Environment
-
-```bash
-# Windows
 python -m venv .venv
 .venv\Scripts\activate
-
-# macOS/Linux
-python3 -m venv .venv
-source .venv/bin/activate
-```
-
-### 3. Install Dependencies
-
-```bash
 pip install -r requirements.txt
-```
-
-### 4. Install Additional Requirements
-
-```bash
-# For face recognition (if needed)
-pip install opencv-contrib-python
-
-# For speech recognition
-pip install SpeechRecognition pyaudio
-
-# If pyaudio installation fails on Windows:
-pip install pipwin
-pipwin install pyaudio
-```
-
----
-
-## ⚙️ Configuration
-
-### 1. Set Up Environment Variables
-
-```bash
-# Copy the example file
-cp .env.example .env
-
-# Edit .env and add your API key
-GEMINI_API_KEY=your_actual_api_key_here
-```
-
-### 2. Set Up Face Authentication (Optional)
-
-```bash
-# Run face sample collection (looks at webcam)
-python Backend/auth/sample.py
-
-# Train the face recognition model
-python Backend/auth/trainer.py
-```
-
-### 3. Set Up Database
-
-```bash
-# Initialize database with sample data
-python Backend/database.py
-```
-
-### 4. Import Contacts (Optional)
-
-Place your contacts in `contacts.csv` format:
-```csv
-name,mobile_no,address
-John Doe,9876543210,New York
-```
-
-Then run:
-```bash
-python Backend/database.py
-```
-
----
-
-## 🎮 Usage
-
-### Start the Assistant
-
-```bash
+copy .env.example .env
 python run.py
 ```
 
-### First Launch
-1. **Face Authentication** - Look at the camera (only if `SKIP_FACE_AUTH=false`)
-2. **Browser Opens** - Interface loads at `http://localhost:8006`
-3. **Hello screen** - Shown each time the app opens; name your assistant, or press Continue to keep its name
-4. **Say "Hey" and the name** - Activate the voice assistant
-5. **Give Commands** - Start controlling your computer!
+The app opens in its own window. Press **Get started**, name your assistant, then tap the orb and talk, or just type.
 
-### Turn the Face Login On
+> [!TIP]
+> Try "remind me to stretch in 5 minutes" first. It works without any AI key.
 
-The app opens without a face login by default. To require it:
+### Optional: starter shortcuts and contacts
 
-```bash
-# In .env file, set:
-SKIP_FACE_AUTH=false
-```
+`python Backend/database.py` adds shortcuts for popular apps and websites. If a `contacts.csv` exported from Google Contacts is in the project folder, it imports those contacts for WhatsApp too.
 
----
+> [!WARNING]
+> Run it only during setup. It rebuilds the shortcuts and contacts tables, so anything you added in Settings is removed. Notes, reminders and memories are kept.
 
-## 🗣️ Voice Commands
+## 🧠 Choose the AI
 
-### WhatsApp Commands
-```
-"Open WhatsApp and send message"
-"Send WhatsApp message to [name]"
-"Make WhatsApp voice call to [name]"
-"Make WhatsApp video call to [name]"
-```
+Questions and multi-step requests need one of these. Set it in `.env`:
 
-### System Commands
-```
-"Open Chrome"
-"Open Notepad"
-"Open Calculator"
-"Open [app name]"
-```
+| | Gemini | Ollama |
+|---|---|---|
+| **Runs** | In Google's cloud | On your laptop |
+| **Setup** | Put a [Gemini API key](https://aistudio.google.com/apikey) in `GEMINI_API_KEY` | Install [Ollama](https://ollama.com), then `ollama pull qwen3:4b` |
+| **Speed** | Depends on your internet | Slow without a graphics card: over a minute per step on our test laptop |
+| **Reads your screen** | Yes | Only with a vision model in `OLLAMA_VISION_MODEL` |
+| **Live web search** | Yes | No |
 
-### Web Commands
-```
-"Open YouTube"
-"Open Google"
-"Open Instagram"
-"Open [website name]"
-```
+With `AI_PROVIDER=auto`, it tries Gemini first and then Ollama. If Gemini refuses your key, its Google Cloud project may need billing turned on.
 
-### YouTube Commands
-```
-"Play [song name] on YouTube"
-"Play [video] on YouTube"
-```
+## 💬 What you can say
 
-### General Queries (Gemini AI)
-```
-"What is artificial intelligence?"
-"Who is the president of USA?"
-"How does gravity work?"
-"Explain quantum physics"
-```
+| You want to | Say something like |
+|---|---|
+| Start the day | "Good morning" · "What's the news" · "Mausam kaisa hai" |
+| Remember things | "Remind me to call mom in 10 minutes" · "Take a note: buy milk" · "Remember that my exam is on 5 May" |
+| Control the laptop | "Volume 40" · "Brightness 60" · "Mute" · "Lock the laptop" · "Screenshot le lo" |
+| Open and play | "Open YouTube" · "Close Notepad" · "Play lofi on YouTube" |
+| Message someone | "Tell Ravi I'm running late" · "Make a WhatsApp video call to Ravi" |
+| Get help with work | "Explain the error on my screen" · "Summarise the text I copied" · "Find my resume and open it" |
+| Check its health | "Battery status" · "RAM check" · "Saaf kar do" |
+| Start over | "New chat" |
 
-### Assistant Commands
-```
-"Good morning"                              (daily briefing)
-"Remind me to call mom in 10 minutes"
-"Remember that my exam is on 5 May"
-"Take a note: buy milk"
-"What's the weather in Delhi"
-"Volume 40" / "Brightness 60" / "Mute"
-"Find my resume and open it"
-"Explain what is on my screen"
-"Summarise the text I copied"
-"Mausam kaisa hai" / "RAM check" / "Saaf kar do"
-"Play lofi on YouTube"
-"Notepad kholo aur likho hello"
-"New chat"                                  (forget this conversation)
+While it is talking or working, press <kbd>Esc</kbd> or say "Hey" and its name to interrupt. <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>J</kbd> starts listening.
+
+Add your own app shortcuts, websites and contacts with the Settings button at the top right. Rename the assistant under **Profile > Assistant**.
+
+## 🔍 How it works
+
+Each request tries the quickest route first:
+
+```mermaid
+flowchart TD
+    You(["You speak or type"]) --> Instant{"Simple command?"}
+    Instant -->|yes| Risk{"Risky action?"}
+    Instant -->|no| AI["AI agent<br/>Gemini or Ollama"]
+    AI -->|picks a tool| Risk
+    AI -->|no AI available| Classic["Keyword commands"]
+    Classic --> Risk
+    Risk -->|yes| Ask["Ask you: yes or no"]
+    Risk -->|no| Tool["Run the tool"]
+    Ask -->|yes| Tool
+    Ask -->|no or no answer| Stop["Do nothing"]
+    Tool -->|result, up to 8 rounds| AI
+    Tool --> Reply(["Reply on screen and aloud"])
+    AI --> Reply
 ```
 
-### Settings Commands
-```
-Click the gear icon to:
-- Edit your profile
-- Add custom system commands
-- Add custom web commands
-- Manage contacts
+The permission check is ordinary Python code around each tool, not an instruction to the AI, so the AI cannot skip it. After the assistant reads something from outside, such as a web page, your screen or your clipboard, it also asks before opening links or saving memories. This protects you from hidden instructions in that text.
+
+| Part | Built with |
+|---|---|
+| Window and Python bridge | Eel, Microsoft Edge |
+| Interface | HTML, CSS, jQuery, Bootstrap, a WebGL shader for the orb |
+| Listening | Edge speech recognition, Google through SpeechRecognition, or Groq Whisper |
+| Speaking | edge-tts, Windows offline voice, or Kokoro |
+| AI | Google Gen AI SDK, Ollama |
+| Storage | SQLite, on your laptop |
+| Face login | OpenCV (LBPH) |
+
+## 🔧 Configuration
+
+Everything is optional. [.env.example](.env.example) has the full list with links to get each key.
+
+| Setting | Default | What it does |
+|---|---|---|
+| `AI_PROVIDER` | `auto` | `auto`, `gemini` or `ollama` |
+| `GEMINI_API_KEY` | none | Turns on Gemini |
+| `GEMINI_MODEL` | `gemini-3.8-flash` | Which Gemini model to use |
+| `OLLAMA_MODEL` | `qwen3:4b` | Local model; it must support tools |
+| `OLLAMA_VISION_MODEL` | none | Local model that can look at your screen |
+| `HEYDUDE_VOICE` | `en-IN-PrabhatNeural` | Any edge-tts voice, or `offline` to keep speech output on your laptop |
+| `ENABLE_HOTWORD` | `true` | Listen for "Hey" and the name |
+| `ENABLE_SYSTEM_MONITOR` | `true` | Alerts for high RAM or CPU and low battery |
+| `SKIP_FACE_AUTH` | `true` | Set to `false` to require the face login |
+| `GROQ_API_KEY` | none | Speech recognition with Groq Whisper |
+| `TTS_PROVIDER`, `DEEPINFRA_API_KEY`, `KOKORO_VOICE` | none | Paid Kokoro voice from DeepInfra |
+| `PICOVOICE_ACCESS_KEY`, `WAKE_WORD_PPN_PATH` | none | Offline wake word. Says "Jarvis" unless you train your own; also needs `pip install pvporcupine pvrecorder` |
+
+### Face login
+
+It is off by default. To use it, take photos of your face, train the model, then set `SKIP_FACE_AUTH=false` in `.env`:
+
+```powershell
+python Backend/auth/sample.py
+python Backend/auth/trainer.py
 ```
 
----
+It is a convenience, not strong security: a good photo may fool it. More in the [face login guide](Backend/auth/README.md).
 
-## 📁 Project Structure
+## 🔒 Privacy
 
-```
-Hey-Dude-Voice-Assistant/
+Notes, reminders, memories, contacts and your face model stay on your laptop, and git ignores them. Some features do need online services:
+
+| When | What leaves your laptop | Where it goes |
+|---|---|---|
+| You talk | Your voice | The Edge or Google speech service, or Groq if you add its key |
+| The wake word is on | Short clips of sound near the microphone | Google. Turn it off with `ENABLE_HOTWORD=false`, or use the offline wake word |
+| It talks | The reply text | Microsoft, or DeepInfra for Kokoro. Nothing with `HEYDUDE_VOICE=offline` |
+| You ask Gemini something | Your request, your name from Settings, saved memories, results of the actions it takes, and any screen or copied text you ask about | Google. Nothing with `AI_PROVIDER=ollama` |
+| You ask for weather or news | The city or topic | Open-Meteo, Google News |
+
+When the AI looks up a contact, it gets matching names but not phone numbers.
+
+## 📁 Project structure
+
+```text
+├── run.py                   Start here: face login, then the app
+├── main.py                  Opens the window and starts background work
+├── hotword_detection.py     Wake word
 ├── Backend/
-│   ├── auth/                    # Face authentication
-│   │   ├── samples/            # Face images (not uploaded)
-│   │   ├── trainer/            # Trained model (not uploaded)
-│   │   ├── haarcascade_frontalface_default.xml
-│   │   ├── recognize.py        # Face recognition logic
-│   │   ├── sample.py           # Collect face samples
-│   │   └── trainer.py          # Train face model
-│   ├── add_app.py              # Add applications to database
-│   ├── agent.py                # Understands requests, runs steps, asks permission
-│   ├── brain.py                # AI engines (Gemini, Ollama)
-│   ├── tools.py                # Everything the assistant can do
-│   ├── voice.py                # Speech output
-│   ├── monitor.py              # RAM, CPU and battery alerts, clean-up
-│   ├── wake_word.py            # Optional offline wake word
-│   ├── store.py                # Memories, notes, reminders
-│   ├── command.py              # Microphone and UI entry points
-│   ├── config.py               # Settings database operations
-│   ├── database.py             # Database initialization
-│   ├── features.py             # Start sound
-│   ├── helper.py               # Utility functions
-│   └── whatsapp.py             # WhatsApp automation
+│   ├── agent.py             Understands requests, runs steps, asks permission
+│   ├── tools.py             The 31 things it can do
+│   ├── brain.py             Gemini and Ollama
+│   ├── command.py           Microphone and messages from the interface
+│   ├── voice.py             Speaking
+│   ├── store.py             Memories, notes, reminders, the assistant's name
+│   ├── monitor.py           RAM, CPU and battery alerts, clean-up
+│   ├── wake_word.py         Optional offline wake word
+│   └── auth/                Face login
 ├── Frontend/
-│   ├── assets( images )/
-│   │   ├── Audio/              # Sound effects
-│   │   ├── IMAGES/             # Images and logos
-│   │   └── vendore/            # Third-party libraries
-│   ├── assistant.js            # Activity, permission questions, reminders
-│   ├── controller.js           # Settings panel logic
-│   ├── index.html              # Main UI
-│   ├── logo.svg                # Logo and window icon
-│   ├── main.js                 # Core JavaScript
-│   ├── script.js               # Particle effects
-│   ├── style.css               # Styling
-│   ├── vendor/                 # Bundled Bootstrap, icons, jQuery, SiriWave
-│   └── welcome.js              # Hello screen and naming
-├── .env.example                # Environment template
-├── .gitignore                  # Git ignore rules
-├── hotword_detection.py        # "Hey <name>" wake word
-├── main.py                     # Application startup
-├── run.py                      # Entry point
-├── requirements.txt            # Python dependencies
-└── README.md                   # This file
+│   ├── index.html
+│   ├── welcome.js           Hello screen and naming
+│   ├── orb.js               The living orb
+│   ├── main.js              Voice, chat and stats
+│   └── vendor/              Bundled libraries, so the window opens offline
+└── tests/agent_tests.py
 ```
 
----
+## 🧪 Development and contributing
 
-## 🔒 Security
+Run the tests. They use a temporary database and never touch your real apps, contacts, microphone or AI account:
 
-### Data Privacy
-- ✅ **All data stored locally** - No cloud uploads
-- ✅ **Face data never shared** - Stays on your computer
-- ✅ **API keys in .env** - Never committed to Git
-- ✅ **Database excluded** - .gitignore protects personal data
-
-### What's NOT Uploaded to GitHub
-- `.env` - Your API keys
-- `HeyDude.db` - Your personal database
-- `contacts.csv` - Your contact list
-- `Backend/auth/samples/` - Your face images
-- `Backend/auth/trainer/trainer.yml` - Your face model
-
-### Security Best Practices
-1. **Never share your `.env` file**
-2. **Keep your database private**
-3. **Don't commit personal data**
-4. **Use face authentication** for added security
-
----
-
-## 🐛 Troubleshooting
-
-### Microphone Not Working
-```bash
-# Test microphone
-python -c "import speech_recognition as sr; r = sr.Recognizer(); print('Mic test:', r.energy_threshold)"
-
-# Adjust sensitivity in Backend/command.py:
-r.energy_threshold = 4000  # Increase if too sensitive
+```powershell
+python -m unittest tests.agent_tests
 ```
 
-### Face Authentication Failing
-```bash
-# Retrain face model with more samples
-python Backend/auth/sample.py  # Collect 100+ images
-python Backend/auth/trainer.py # Train again
+To teach it something new, add a function to [Backend/tools.py](Backend/tools.py). The AI picks it up from the description:
 
-# Or skip face auth temporarily
-# In .env: SKIP_FACE_AUTH=true
+```python
+import random
+
+@tool("Flip a coin.")
+def flip_coin(ctx):
+    return random.choice(["Heads", "Tails"])
 ```
 
-### WhatsApp Not Opening
-- Ensure WhatsApp Desktop is installed
-- Check path in `Backend/whatsapp.py`
-- Try `os.startfile('whatsapp://')` in Python
+Add `confirm=` to make it ask first. Issues and pull requests are welcome; please run the tests before opening one.
 
-### Gemini AI Not Responding
-- Verify API key in `.env` file
-- Check internet connection
-- Ensure `google-generativeai` is installed
-- Model name: `gemini-2.5-flash` (update if needed)
+## 🩺 Troubleshooting
 
-### Port Already in Use
-```bash
-# Change port in main.py
-eel.start('index.html', mode='edge-app', port=8007)  # Use different port
-```
-
----
-
-## 🤝 Contributing
-
-Contributions are welcome! Here's how:
-
-1. **Fork the repository**
-2. **Create a feature branch**
-   ```bash
-   git checkout -b feature/amazing-feature
-   ```
-3. **Commit your changes**
-   ```bash
-   git commit -m "Add amazing feature"
-   ```
-4. **Push to branch**
-   ```bash
-   git push origin feature/amazing-feature
-   ```
-5. **Open a Pull Request**
-
-### Contribution Guidelines
-- Follow PEP 8 for Python code
-- Add comments for complex logic
-- Test thoroughly before submitting
-- Update README if adding features
-
----
+| Problem | Try this |
+|---|---|
+| "My AI brain is offline" | Read the reason it gives. Usually the Gemini key is missing or needs billing, or Ollama is not running |
+| It does not hear you | Allow the microphone in Windows Settings > Privacy & security > Microphone, and check your internet |
+| The face login refuses you | Retrain in the light you normally use, or set `SKIP_FACE_AUTH=true` |
+| WhatsApp does not open | Install WhatsApp Desktop and sign in |
+| The window does not open | Open `http://localhost:8006` in Edge. If that fails, close any other copy of the app |
 
 ## 📄 License
 
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+[MIT](LICENSE) © [tanmayai23](https://github.com/tanmayai23)
 
----
-
-## 🙏 Acknowledgments
-
-- **Google Gemini AI** - For powerful AI capabilities
-- **OpenCV** - For face recognition
-- **Eel Framework** - For Python-JavaScript bridge
-- **Bootstrap** - For beautiful UI components
-- **SiriWave** - For voice visualization
-
----
-
-## 📧 Contact
-
-**Project Maintainer**: [Your Name]
-
-**GitHub**: [Your GitHub Profile](https://github.com/YOUR_USERNAME)
-
-**Project Link**: [Hey Dude Voice Assistant](https://github.com/tanmayai23/Hey-Dude-Voice-Assistant)
-
----
-
-<div align="center">
-
-**⭐ Star this repo if you find it helpful!**
-
-Made with ❤️ by [Your Name]
-
-</div>
+Built with [Eel](https://github.com/python-eel/Eel), [Ollama](https://ollama.com), [edge-tts](https://github.com/rany2/edge-tts), [OpenCV](https://opencv.org), [Bootstrap](https://getbootstrap.com), [SiriWave](https://github.com/kopiro/siriwave) and the [Outfit](https://fonts.google.com/specimen/Outfit) font.

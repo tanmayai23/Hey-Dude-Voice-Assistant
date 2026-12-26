@@ -29,6 +29,13 @@ def db():
                         id INTEGER PRIMARY KEY, text TEXT, due REAL, done INTEGER DEFAULT 0);
                     CREATE TABLE IF NOT EXISTS settings(
                         key TEXT PRIMARY KEY, value TEXT);
+                    -- also made by database.py, which fills them; here so a fresh install works without it
+                    CREATE TABLE IF NOT EXISTS sys_commands(
+                        id INTEGER PRIMARY KEY, name VARCHAR(100) UNIQUE, path VARCHAR(1000));
+                    CREATE TABLE IF NOT EXISTS web_commands(
+                        id INTEGER PRIMARY KEY, name VARCHAR(100) UNIQUE, url VARCHAR(1000));
+                    CREATE TABLE IF NOT EXISTS contacts(
+                        id INTEGER PRIMARY KEY AUTOINCREMENT, name VARCHAR(200), mobile_no VARCHAR(255), email VARCHAR(255));
                 """)
                 _ready.add(DB_PATH)
         with con:  # commit on success, roll back on error

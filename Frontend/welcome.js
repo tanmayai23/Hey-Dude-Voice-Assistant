@@ -1,11 +1,22 @@
 // Each time the app opens: "hello friend" among floating demos, then name your assistant, then the app.
 // Settings can rename it or replay this; so does opening index.html#welcome.
+
+// Hosted as a plain web page there is no Python behind it, so say that instead of waiting forever
+if (typeof eel === "undefined") {
+  const explain = () =>
+    window.showGeminiResponse("This page is a preview of the interface. Install the app on Windows to talk to your assistant.");
+  window.eel = { expose() {}, stop_assistant() {}, confirm_answer() {}, allCommands: explain, voice_command: explain };
+  document.addEventListener("DOMContentLoaded", () => {
+    document.querySelector("#connectionStatus .status-text").textContent = "preview";
+  });
+}
+
 document.addEventListener("DOMContentLoaded", function () {
   const el = (id) => document.getElementById(id);
   const screen = el("Welcome");
   const input = el("WelcomeName");
   const error = el("WelcomeError");
-  const backend = typeof eel !== "undefined" && eel.get_setup; // false when only the web page is hosted
+  const backend = eel.get_setup; // false when only the web page is hosted
   const behind = [...document.querySelectorAll(".top, .stage, .dock")];
   const spokenName = (name) => name.replace(/^(hey|hi|ok|okay) (?=\S)/i, "");
 

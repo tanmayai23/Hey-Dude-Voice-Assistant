@@ -101,6 +101,18 @@ class AgentTests(unittest.TestCase):
         self.assertIn("said no", fake.results[0])
         self.assertTrue(any("Ravi" in s and "hi" in s for s in self.said))
 
+    def test_offline_whatsapp_also_needs_a_yes(self):
+        from Backend import command, whatsapp
+        with mock.patch.object(command, "takecommand", return_value=None), \
+                mock.patch.object(whatsapp, "open_whatsapp_desktop", return_value=False) as opened:
+            whatsapp.send_whatsapp_message("Ravi", "hi")   # silence means no
+            self.answer_when_asked(False)
+            whatsapp.make_whatsapp_call("Ravi", "video")
+            opened.assert_not_called()
+            self.answer_when_asked(True)
+            whatsapp.send_whatsapp_message("Ravi", "hi")
+            opened.assert_called_once()
+
     def test_ambiguous_contact_is_never_guessed(self):
         fake = self.ask("tell asha hi", call("whatsapp", contact="asha", action="message", message="hi"), brain.Reply("Which Asha?"))
         self.assertIn("Several contacts", fake.results[0])
@@ -170,6 +182,13 @@ class AgentTests(unittest.TestCase):
         self.ask("remember that my exam is on 5 May")
         fake = self.ask("when is it", brain.Reply("5 May"))
         self.assertIn("my exam is on 5 May", fake.prompt)
+
+    # --- fresh install ---
+    def test_works_before_the_database_is_set_up(self):
+        with mock.patch.object(store, "DB_PATH", os.path.join(tempfile.mkdtemp(), "new.db")):
+            self.assertIsNone(tools.saved_command("notepad"))
+            self.assertEqual(tools.find_contacts("asha"), [])
+            self.assertEqual(agent.instant("open youtube"), ("open_app", {"name": "youtube"}))
 
     # --- the assistant's name ---
     def test_naming(self):
