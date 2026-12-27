@@ -20,6 +20,8 @@ $(document).ready(function () {
       eel.get_profile()(function(profile) {
         if (profile) {
           $('#OwnerName').text(profile.name || 'Not set');
+          $('#SideName').text(profile.name || 'You');
+          $('#SideFace').text((profile.name || 'You').trim().charAt(0).toUpperCase());
           $('#MobileNo').text(profile.mobile || 'Not set');
           $('#Email').text(profile.email || 'Not set');
           $('#City').text(profile.city || 'Not set');

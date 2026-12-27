@@ -19,6 +19,8 @@
 
 ## ✨ Highlights
 
+- **Files, pictures and models in the ask bar.** Press **+** to add photos, PDFs, Word, Excel, PowerPoint and text files, a Drive link or a picture of your screen. Search Google, create an image, and choose how hard the AI thinks.
+- **Your chats are saved and easy to manage.** The sidebar lists every chat. Open an old one to continue it, or search, rename, pin and delete.
 - **It talks with you.** Ask everyday questions or just chat. It answers aloud, remembers the conversation, and shows when it is listening, thinking or speaking.
 - **You name it.** Call it Nova, Jarvis or anything else, then wake it with "Hey Nova".
 - **It works over any app.** Say its name or press a shortcut, and a small box opens at the top of the screen, ready to do what you say or type it for you.
@@ -30,9 +32,11 @@
 
 | Hello screen | Main screen |
 |:---:|:---:|
-| ![Hello friend screen with floating task cards](docs/hello.webp) | ![Main screen with the glowing orb and a greeting](docs/home.webp) |
-| **A reply** | **Asking permission** |
-| ![A reminder confirmed under the orb](docs/reply.webp) | ![A yes or no question before shutting down the laptop](docs/permission.webp) |
+| ![Hello friend screen with floating task cards](docs/hello.webp) | ![Main screen with saved chats in the sidebar, the glowing orb and the ask bar](docs/home.webp) |
+| **Files and tools** | **Choosing the AI** |
+| ![The plus menu with uploads, Google search and image creation](docs/menu.webp) | ![The model picker, from Auto to Private](docs/models.webp) |
+| **Creating an image** | **Asking permission** |
+| ![A robot drinking chai at sunset, drawn by Gemini on a free key](docs/picture.webp) | ![A yes or no question before shutting down the laptop](docs/permission.webp) |
 
 ## 🚀 Quickstart
 
@@ -112,11 +116,27 @@ With `AI_PROVIDER=auto`, it tries Gemini first and then Ollama. If Gemini refuse
 | Message someone | "Tell Ravi I'm running late" · "Make a WhatsApp video call to Ravi" |
 | Get help with work | "Explain the error on my screen" · "Summarise the text I copied" · "Find my resume and open it" |
 | Check its health | "Battery status" · "RAM check" · "Saaf kar do" |
-| Start over | "New chat" |
+| Start over | "New chat". The old one stays in the sidebar |
 
 While it is talking or working, press <kbd>Esc</kbd> or say "Hey" and its name to interrupt. <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>J</kbd> starts listening.
 
 Add your own app shortcuts, websites and contacts with the Settings button at the top right. Rename the assistant, or change its shortcut, under **Profile > Assistant**.
+
+## 🎛️ The ask bar
+
+| Choice | What it does |
+|---|---|
+| **Auto** | Quick model for everyday questions, a deeper one for code, comparisons and long questions |
+| **Everyday help** | Gemini 3.5 Flash Lite |
+| **Deeper analysis** | Gemini 3.6 Flash, thinks before it answers |
+| **Code and complex work** | Gemini 3.6 Flash, thinks the longest |
+| **Private** | The Ollama model on your laptop. It reads text and Office files, not pictures or PDFs |
+
+If a Gemini model is busy, another one steps in. **Task** mode is for jobs with several steps: it allows more of them and shows each one.
+
+**Create image** uses `gemini-3.1-flash-lite-image` if billing is on for your key, and Google charges for that. On a free key, Gemini draws an illustration as SVG instead. **Search Google** answers in the chat if your key includes live search, and otherwise opens the results in your browser. **Add from Drive** works for files shared with "Anyone with the link".
+
+You can add 5 files at a time, up to 20 MB each and 14 MB for a PDF.
 
 ## 🔍 How it works
 
@@ -160,6 +180,7 @@ Everything is optional. [.env.example](.env.example) has the full list with link
 | `AI_PROVIDER` | `auto` | `auto`, `gemini` or `ollama` |
 | `GEMINI_API_KEY` | none | Turns on Gemini |
 | `GEMINI_MODEL` | `gemini-3.5-flash-lite` | Which Gemini model to try first. If it is busy, another one steps in |
+| `GEMINI_DEEP_MODEL` | `gemini-3.6-flash` | Model for Deeper analysis, code and drawings |
 | `OLLAMA_MODEL` | `qwen2.5:3b` | Local model; it must support tools |
 | `OLLAMA_VISION_MODEL` | none | Local model that can look at your screen |
 | `HEYDUDE_VOICE` | `en-IN-PrabhatNeural` | The voice until you choose one in Settings: any edge-tts voice, or `offline` to keep speech output on your laptop |
@@ -183,14 +204,15 @@ It is a convenience, not strong security: a good photo may fool it. More in the 
 
 ## 🔒 Privacy
 
-Notes, reminders, memories, contacts and your face model stay on your laptop, and git ignores them. Some features do need online services:
+There is no server or account for this app. Your chats are saved in `%LOCALAPPDATA%\HeyDude\chats.db` on your laptop, and added files next to it. Deleting a chat deletes its files. Notes, reminders, memories, contacts and your face model are in the project folder, and git ignores them. If you keep that folder somewhere OneDrive syncs, such as the Desktop, OneDrive copies them too. Some features do need online services:
 
 | When | What leaves your laptop | Where it goes |
 |---|---|---|
 | You talk or use voice typing | Your voice | The Edge or Google speech service, or Groq if you add its key |
 | The wake word is on | Short clips of sound near the microphone | Google. Turn it off with `ENABLE_HOTWORD=false`, or use the offline wake word |
 | It talks | The reply text | Microsoft, or DeepInfra for Kokoro. Nothing with the Windows voice |
-| You ask Gemini something | Your request, your name from Settings, saved memories, results of the actions it takes, and any screen or copied text you ask about | Google. Nothing with `AI_PROVIDER=ollama` |
+| You ask Gemini something | Your request, the earlier messages of that chat, your name from Settings, saved memories, results of the actions it takes, files you add, and any screen or copied text you ask about | Google. Nothing with **Private** in the model picker or `AI_PROVIDER=ollama` |
+| You use Search Google, or add a Drive link | The search, or the link | Google |
 | You ask for weather, news or recent facts | The city or topic | Open-Meteo, Google News |
 
 When the AI looks up a contact, it gets matching names but not phone numbers.
@@ -204,8 +226,10 @@ When the AI looks up a contact, it gets matching names but not phone numbers.
 ├── hotword_detection.py     Wake word
 ├── Backend/
 │   ├── agent.py             Understands requests, runs steps, asks permission
-│   ├── tools.py             The 31 things it can do
+│   ├── tools.py             The 32 things it can do
 │   ├── brain.py             Gemini and Ollama
+│   ├── chats.py             Saved chats, kept outside the project folder
+│   ├── files.py             Files added to a question
 │   ├── command.py           Microphone and messages from the interface
 │   ├── desktop.py           One copy at a time, its window and log file
 │   ├── listen_box.py        The box over other apps, and its shortcut
@@ -220,7 +244,9 @@ When the AI looks up a contact, it gets matching names but not phone numbers.
 │   ├── index.html
 │   ├── welcome.js           Hello screen and naming
 │   ├── orb.js               The living orb
-│   ├── main.js              Voice, chat and stats
+│   ├── main.js              Voice and stats
+│   ├── chats.js             Sidebar and conversation
+│   ├── composer.js          Ask bar: + menu, model picker, Chat and Task
 │   └── vendor/              Bundled libraries, so the window opens offline
 └── tests/agent_tests.py
 ```

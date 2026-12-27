@@ -9,12 +9,14 @@ warnings.filterwarnings("ignore", category=UserWarning, module="eel")
 
 from Backend.features import *
 from Backend.command import *
-from Backend import agent, desktop, listen_box, monitor, wake_word
+from Backend import agent, desktop, files, listen_box, monitor, wake_word
   
 # we do this beacuse we have to do multithreading
 def start():
     eel.init('Frontend')
     
+    files.sweep()
+
     # Reminders, plus the list of installed apps
     agent.start_background()
     

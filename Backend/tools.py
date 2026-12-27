@@ -29,6 +29,8 @@ class Context:
     def __init__(self, brain=None, cancelled=lambda: False):
         self.brain = brain
         self.cancelled = cancelled  # tells a long job that the user pressed Stop
+        self.task = False  # Task mode: show every step
+        self.files = []  # pictures made for the answer
         self.untrusted = False  # True once outside content (web, screen, clipboard) has been read
 
 
@@ -71,6 +73,7 @@ HINTS = {
     "notes": r"\bnotes?\b|to-?do|list", "find_files": r"file|document|pdf|folder|resume|report",
     "top_memory_apps": r"\bram\b|memory|slow|heavy", "clean_up": r"clean|saaf|cache|free up|temp",
     "download_file": r"download", "write_in_notepad": r"(?=.*notepad).*(?:writ|likh|type|typing|note down|put|save)",
+    "create_image": r"draw|(?:make|create|generate).*(?:image|picture|photo|logo|drawing)|tasveer",
     "open_file": r"file|document|pdf|report", "whatsapp": r"whatsapp|message|text|tell|call|bolo|bhej",
 }
 
@@ -347,6 +350,17 @@ def web_search(ctx, query):
     if not found:
         return "Live search is not available and there are no news headlines about this."
     return "Full search is not available. Recent headlines, which may or may not hold the answer: " + "; ".join(found)
+
+
+@tool("Create a picture from a description and show it in the chat. Only when the user asks for an image.",
+      {"prompt": ("string", "What the picture shows, in detail")})
+def create_image(ctx, prompt):
+    from Backend import files
+    if not ctx.brain:
+        return "This needs an AI engine."
+    data, extension = ctx.brain.draw(prompt)
+    ctx.files.append(files.save(prompt[:40].strip() or "Picture", data, extension))
+    return "Here is your picture, boss." if extension != ".svg" else "Here is a drawing I made for you, boss."
 
 
 @tool("Read text the user has copied. Only when they mention the clipboard or what they copied.",

@@ -33,8 +33,8 @@ def open_window():
     os.startfile("msedge.exe", arguments=f'--app="{URL}"')  # unlike os.system, no black window flashes
 
 
-def show_window():
-    """Bring the running app's window forward, or open one if there is none."""
+def windows():
+    """The app's own open windows."""
     found = []
 
     def look(hwnd, _):
@@ -42,6 +42,12 @@ def show_window():
                 and win32gui.GetWindowText(hwnd).endswith(TITLE_END)):
             found.append(hwnd)
     win32gui.EnumWindows(look, None)
+    return found
+
+
+def show_window():
+    """Bring the running app's window forward, or open one if there is none."""
+    found = windows()
     if not found:
         return open_window()
     if win32gui.IsIconic(found[0]):

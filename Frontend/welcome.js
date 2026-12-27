@@ -17,7 +17,7 @@ document.addEventListener("DOMContentLoaded", function () {
   const input = el("WelcomeName");
   const error = el("WelcomeError");
   const backend = eel.get_setup; // false when only the web page is hosted
-  const behind = [...document.querySelectorAll(".top, .stage, .dock")];
+  const behind = [...document.querySelectorAll(".side, .top, .stage, .dock")];
   let setup = {}; // what Python knows: name, shortcut, whether the wake word is on
   const spokenName = (name) => name.replace(/^(hey|hi|ok|okay) (?=\S)/i, "");
 

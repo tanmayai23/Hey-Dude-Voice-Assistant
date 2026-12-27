@@ -11,7 +11,7 @@
 
    Backend contract preserved:
      receiveRecognitionResult, closeSiriWave, setListening,
-     showGeminiResponse, addToChatHistory.
+     setSpeaking. The conversation itself is in chats.js.
 */
 $(function () {
   // ============================================================
@@ -163,87 +163,6 @@ $(function () {
   }
 
   // ============================================================
-  // Chat history
-  // ============================================================
-  let chatHistory = JSON.parse(localStorage.getItem("chatHistory") || "[]");
-
-  function addToHistory(message, type = "text") {
-    const timestamp = new Date().toLocaleString(undefined, {
-      month: "short", day: "numeric",
-      hour: "2-digit", minute: "2-digit", hour12: false,
-    });
-    chatHistory.unshift({ message, type, timestamp, fullDate: new Date().toISOString() });
-    if (chatHistory.length > 100) chatHistory = chatHistory.slice(0, 100);
-    localStorage.setItem("chatHistory", JSON.stringify(chatHistory));
-    updateChatHistoryDisplay();
-  }
-  window.addToChatHistory = addToHistory;
-  if (typeof eel !== "undefined" && eel.expose) {
-    eel.expose(addToChatHistory, "addToChatHistory");
-  }
-
-  function updateChatHistoryDisplay() {
-    const $list = $("#chatHistoryList");
-    const $empty = $("#emptyHistoryMessage");
-    if (chatHistory.length === 0) {
-      $empty.show();
-      $list.empty();
-      return;
-    }
-    $empty.hide();
-    $list.empty();
-    chatHistory.forEach((item, index) => {
-      const cls = item.type === "voice" ? "voice"
-                : item.type === "gemini" ? "gemini" : "text";
-      const tag = item.type === "voice" ? "VOICE"
-                : item.type === "gemini" ? "AI" : "TEXT";
-      const $item = $(`
-        <div class="chat-history-item" data-index="${index}">
-          <div class="chat-time">${item.timestamp}</div>
-          <div class="chat-message"></div>
-          <span class="chat-type ${cls}">${tag}</span>
-        </div>
-      `);
-      $item.find(".chat-message").text(item.message);
-      $item.click(() => {
-        $("#ChatBox").val(item.message).trigger("input");
-        const off = bootstrap.Offcanvas.getInstance($("#offcanvasscrolling")[0]);
-        if (off) off.hide();
-      });
-      $list.append($item);
-    });
-  }
-
-  $("#clearHistoryBtn").click(function () {
-    if (confirm("Clear archive?")) {
-      chatHistory = [];
-      localStorage.removeItem("chatHistory");
-      updateChatHistoryDisplay();
-    }
-  });
-
-  $("#offcanvasscrolling").on("shown.bs.offcanvas", updateChatHistoryDisplay);
-  updateChatHistoryDisplay();
-
-  // ============================================================
-  // Gemini response
-  // ============================================================
-  window.showGeminiResponse = function (text) {
-    $("#geminiResponseText").text(text);
-    setState("");
-    $("#geminiResponse").removeAttr("hidden").hide().fadeIn(220);
-  };
-  window.closeGeminiResponse = function () {
-    eel.stop_assistant(); // also stop reading it aloud
-    $("#geminiResponse").fadeOut(180, function () {
-      $(this).attr("hidden", true);
-    });
-  };
-  if (typeof eel !== "undefined" && eel.expose) {
-    eel.expose(showGeminiResponse, "showGeminiResponse");
-  }
-
-  // ============================================================
   // SiriWave
   // ============================================================
   let siriWave = null;
@@ -258,7 +177,6 @@ $(function () {
     $("#Orb").toggleClass("is-thinking", state === "thinking").toggleClass("is-speaking", state === "speaking");
     $("#HeroState").text(STATES[state] || "");
     $("#OrbCaption").text(detail || (state ? "" : IDLE_CAPTION));
-    if (state === "thinking") $("#geminiResponse").stop(true, true).attr("hidden", true); // the last answer is old now
   }
   window.setVoiceState = setState;
   function setSpeaking(on) {
@@ -342,7 +260,6 @@ $(function () {
       return;
     }
     hideLiveBar();
-    addToHistory(text, "voice");
     setState("thinking", `“${text}”`);
   };
   if (typeof eel !== "undefined" && eel.expose) {
@@ -621,7 +538,7 @@ $(function () {
 
   // Esc throws away what was heard and stops talking, listening and working
   $(document).on("keyup", function (e) {
-    if (e.key !== "Escape" || $(".modal.show, .offcanvas.show").length) return;
+    if (e.key !== "Escape" || $(".modal.show, dialog[open]").length) return;
     if (isListening) {
       finalAggregate = currentInterim = "";
       $("#ChatBox").val("").trigger("input");
@@ -634,15 +551,19 @@ $(function () {
   // Composer (text)
   // ============================================================
   function sendText(message, type = "text") {
-    if (!message || !message.trim()) return;
-    addToHistory(message, type);
+    message = (message || "").trim() || (window.composer.hasFiles() ? "Tell me what is in this." : "");
+    if (!message) return;
+    if (window.composer.busy()) return window.composer.say("One moment, a file is still being added.");
+    const options = window.composer.take();
     $("#ChatBox").val("").trigger("input");
-    setState("thinking", `“${message.trim()}”`);
-    try { type === "voice" ? eel.voice_command(message) : eel.allCommands(message); } catch (err) { console.error(err); }
+    setState("thinking", `“${message}”`);
+    try { type === "voice" ? eel.voice_command(message, options) : eel.allCommands(message, options); } catch (err) { console.error(err); }
   }
 
+  window.sendText = sendText;
+
   function showHideSend(value) {
-    if (value && value.length > 0) {
+    if ((value && value.length > 0) || (window.composer && window.composer.hasFiles())) {
       $("#SendBtn").show().removeAttr("hidden");
     } else {
       $("#SendBtn").hide().attr("hidden", true);
@@ -658,14 +579,5 @@ $(function () {
   });
   $("#SendBtn").click(function () {
     sendText($("#ChatBox").val());
-  });
-
-  $("#ResetChatBtn").click(function () {
-    if (typeof eel !== "undefined" && eel.reset_chat) {
-      eel.reset_chat()(function () {
-        $("#OrbCaption").text("New conversation started");
-        setTimeout(() => $("#OrbCaption").text(IDLE_CAPTION), 2200);
-      });
-    }
   });
 });

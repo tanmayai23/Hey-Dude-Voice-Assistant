@@ -6,6 +6,7 @@ $(document).ready(function () {
   }
   function hideActivity() {
     $("#activity").prop("hidden", true);
+    window.endSteps();
     if ($("#Orb").hasClass("is-thinking")) {
       window.setVoiceState("");
     }

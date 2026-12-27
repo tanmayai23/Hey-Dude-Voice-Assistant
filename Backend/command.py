@@ -84,7 +84,7 @@ def is_listening():
 
 
 @eel.expose
-def allCommands(message=1):
+def allCommands(message=1, options=None):
     """Handle typed text (or start listening when called without any).
 
     Work runs in its own thread: blocking here would freeze the UI connection,
@@ -94,19 +94,19 @@ def allCommands(message=1):
         return start_listen()
     message = str(message or "").strip()
     if message and not agent.answer_pending(message):
-        threading.Thread(target=agent.handle, args=(message,), daemon=True).start()
+        threading.Thread(target=agent.handle, args=(message, False, options), daemon=True).start()
 
 
 @eel.expose
-def voice_command(text):
+def voice_command(text, options=None):
     """The browser already turned speech into text; answer it and keep listening for a follow-up."""
     text = str(text or "").strip()
     if text and not agent.answer_pending(text):
-        start_listen(text)
+        start_listen(text, options)
 
 
 @eel.expose
-def start_listen(first=None):
+def start_listen(first=None, options=None):
     """Start a voice conversation. It continues until you go quiet or stop it."""
     global _session
     _session += 1
@@ -126,7 +126,7 @@ def start_listen(first=None):
             while query and mine == _session:
                 if query != first:  # the browser shows its own text
                     agent.ui("receiveRecognitionResult", query)
-                agent.handle(query, by_voice=True)
+                agent.handle(query, by_voice=True, options=options if query is first else None)
                 if mine != _session or agent.was_cancelled() or query.strip() in ("stop", "cancel", "quiet"):
                     break
                 agent.ui("setListening")

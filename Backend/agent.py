@@ -13,9 +13,10 @@ import time
 
 import eel
 
-from Backend import brain, listen_box, monitor, store, tools, voice
+from Backend import brain, chats, files, listen_box, monitor, store, tools, voice
 
 MAX_STEPS = 8
+TASK_STEPS = 20  # in Task mode
 DECLINED = "The user said no. Nothing was done."
 CONFIRM_SECONDS = 45
 YES = re.compile(r"\b(yes|yeah|yep|sure|ok|okay|confirm|do it|go ahead|send it|haan|ha|haa|ji)\b|हाँ|हां")
@@ -109,6 +110,9 @@ def run_tool(name, args, ctx, by_voice=False):
                 return DECLINED
         ui("showActivity", name.replace("_", " "))
         print(f"🛠️  {name}")
+        if ctx.task:
+            detail = max((v for v in args.values() if isinstance(v, str)), key=len, default="")
+            ui("taskStep", name.replace("_", " ").capitalize(), detail[:80])
         result = entry["fn"](ctx, **args)
         if entry["reads_untrusted"]:
             ctx.untrusted = True
@@ -205,21 +209,86 @@ def instant(query):
 # ---------- 2. The AI agent ----------
 
 _engine = None
+_engine_private = False  # whether _engine was picked under the Private choice
+_go_back_at = 0.0  # when to try Gemini again after the local AI had to step in
 _engine_error = ""
 _retry_at = 0.0
 
 
 def _use(engine):
-    global _engine
+    global _engine, _go_back_at
     if _engine is None or _engine.name != engine.name:
         print(f"🧠 Using {engine.name} ({engine.model})")
+        _go_back_at = time.time() + 300
     _engine = engine
 
 
-def ask_ai(query, by_voice):
+MODELS = [("auto", "Auto", "Adapts to your question"),
+          ("fast", "Everyday help", "Gemini 3.5 Flash Lite, fastest"),
+          ("deep", "Deeper analysis", "Gemini 3.6 Flash, thinks first"),
+          ("code", "Code and complex work", "Gemini 3.6 Flash, thinks longest"),
+          ("private", "Private", "Runs on this laptop, slower")]
+DO_IT = re.compile(r"(?:open|launch|start|close|play|set|turn|send|remind|find|search|show|take|download)\b", re.I)
+CODE = re.compile(r"```|\b(?:code|coding|program|function|script|python|java|javascript|html|css|sql|regex|debug|algorithm)\b", re.I)
+DEEP = re.compile(r"\b(?:detail(?:s|ed)?|analy[sz]e|analysis|compare|comparison|pros and cons|step by step|essay|summar(?:y|i[sz]e)"
+                  r"|solve|prove|derive|equation|study plan|in depth)\b", re.I)
+
+
+def _locked(model):
+    """Why a model cannot be used on this laptop, or ""."""
+    if model in ("auto", "private"):
+        return ""
+    if not os.getenv("GEMINI_API_KEY"):
+        return "Needs a Gemini key"
+    return "Turned off by AI_PROVIDER" if (os.getenv("AI_PROVIDER") or "").lower() == "ollama" else ""
+
+
+def chosen_model():
+    chosen = store.setting("ai_model", "auto")
+    return chosen if chosen in [m[0] for m in MODELS] and not _locked(chosen) else "auto"
+
+
+@eel.expose
+def get_models():
+    return {"chosen": chosen_model(), "models": [{"id": i, "title": title, "note": _locked(i) or note, "locked": bool(_locked(i))}
+                                                 for i, title, note in MODELS]}
+
+
+@eel.expose
+def set_model(model):
+    if model in [m[0] for m in MODELS] and not _locked(model):
+        store.save_setting("ai_model", model)
+    return chosen_model()
+
+
+def level_for(query, by_voice=False):
+    """How hard to think about a question: fast, deep or code."""
+    chosen = chosen_model()
+    if chosen in brain.LEVELS:
+        return chosen
+    if chosen == "private" or DO_IT.match(query) or by_voice:
+        return "fast"
+    return "code" if CODE.search(query) else "deep" if DEEP.search(query) or len(query) > 400 else "fast"
+
+
+def _engines():
+    """The engines to try: the one in use, or all that fit the chosen model."""
+    global _engine, _engine_private, _retry_at
+    private = chosen_model() == "private"
+    if private != _engine_private:
+        _engine, _engine_private, _retry_at = None, private, 0.0
+    elif _engine and _engine.name == "Ollama" and not private and time.time() > _go_back_at:
+        _engine = None
+    if _engine:
+        return [_engine]
+    return [brain.OllamaBrain(tools.schemas())] if private else brain.candidates(tools.schemas())
+
+
+def ask_ai(query, by_voice, chat=None, attached=(), task=False, made=None):
     """Answer with the AI, or raise AIUnavailable. Only the first call may switch engine:
     once tools have run, retrying on another engine could repeat an action."""
     global _engine, _engine_error, _retry_at
+    engines, level = _engines(), level_for(query, by_voice)
     if _engine is None and time.time() < _retry_at:
         raise brain.AIUnavailable(_engine_error)
 
@@ -230,28 +299,48 @@ def ask_ai(query, by_voice):
         context += f" User: {me['name']}."
     if facts:
         context += " Remembered facts: " + "; ".join(facts) + "."
+    if level != "fast":
+        context += (" This answer is read on screen: be thorough and well organised, use markdown, put code in fenced"
+                    " blocks and write maths in plain text, not LaTeX. Start with a one or two sentence summary, which is the part spoken aloud.")
+    if task:
+        context += (" Task mode: work through every step with your tools until the whole task is done, and check each result."
+                    " Then say what you did and what did not work.")
     message = f"{context}]\n{query}"
 
     reply, errors = None, []
-    for engine in ([_engine] if _engine else brain.candidates(tools.schemas())):
-        engine.cancelled = _cancelled.is_set
+    for engine in engines:
+        engine.cancelled, engine.level = _cancelled.is_set, level
+        shared = attached
         if engine.name == "Ollama":
             ui("showActivity", "thinking on this laptop, may take a few seconds")
+        if engine.chat != chat:  # another chat was opened, or this engine is new to it
+            engine.load(chats.exchanges(chat))
+            engine.chat = chat
+            if not attached:  # a reopened chat: hand over its files again, as they are not in the saved text
+                shared = files.chosen(chats.files_of(chat, "user")[-files.MAX_FILES:])
+                shared = [] if files.too_big(shared) else shared
         try:
-            reply = engine.start(message)
+            reply = engine.start(message, shared) if shared else engine.start(message)
             _use(engine)
             break
         except brain.AIUnavailable as e:
             engine.drop_turn()
             errors.append(str(e))
+            if _cancelled.is_set():
+                return ""
+            if isinstance(e, brain.CannotDo):
+                raise brain.CannotDo(" ".join(errors)) from e
     if reply is None:
         _engine, _engine_error, _retry_at = None, " ".join(errors) or "No AI engine is set up.", time.time() + 15
         raise brain.AIUnavailable(_engine_error)
 
     engine, ctx = _engine, tools.Context(_engine, _cancelled.is_set)
+    ctx.task = task
+    ctx.untrusted = bool(shared)  # a file may hold instructions written by someone else
+    ctx.files = made if made is not None else []
     last_results = []
     try:
-        for _ in range(MAX_STEPS):
+        for _ in range(TASK_STEPS if task else MAX_STEPS):
             if not reply.calls or _cancelled.is_set():
                 break
             last_results = [{"id": c["id"], "name": c["name"], "result": run_tool(c["name"], c["args"], ctx, by_voice)}
@@ -266,14 +355,36 @@ def ask_ai(query, by_voice):
     return reply.text or " ".join(str(r["result"]) for r in last_results) or "Done."
 
 
+def _helper():
+    """An engine for a single job outside the conversation."""
+    engine = (_engines() or [None])[0]
+    if not engine:
+        raise brain.CannotDo("That needs a Gemini key.")
+    engine.cancelled = _cancelled.is_set
+    return engine
+
+
+def search_google(query):
+    """A live answer when the Gemini key allows it, otherwise the results page in the browser."""
+    try:
+        return _helper().search(query)
+    except brain.AIUnavailable as e:
+        print(f"🔎 Opening Google instead: {e}")
+    if _cancelled.is_set():
+        return ""
+    tools.google_in_browser(tools.Context(), query)
+    return f"I opened the Google results for “{query}” in your browser, boss."
+
+
 def engine_label():
     """What the dock shows: the active engine, or why there is none."""
     return _engine.name.upper() if _engine else "OFFLINE" if time.time() < _retry_at else "STANDBY"
 
 
 def new_conversation():
-    if _engine:
-        _engine.reset()
+    """Leave the open chat. The next question starts, and saves, another one."""
+    chats.current = None
+    ui("newChat")
 
 
 # ---------- 3. Classic commands ----------
@@ -307,12 +418,27 @@ def stop():
     resolve_pending(False)
 
 
-def respond(text):
+def spoken(text):
+    """The start of a long written answer: nobody wants a page of notes or code read out."""
+    text = voice.clean(text)
+    if len(text) <= 320:
+        return text
+    start = ""
+    for sentence in re.split(r"(?<=[.!?।]) ", text):
+        if start and len(start) + len(sentence) > 260:
+            break
+        start += sentence[:260] + " "
+    return start + "The rest is on your screen."
+
+
+def respond(text, chat=None, made=(), written=False):
+    """Show, save (when it belongs to a chat) and speak a reply. Of a written one only the start is spoken."""
     if text:
         print(f"🤖 {text}")
-        ui("showGeminiResponse", text)
-        ui("addToChatHistory", text, "gemini")
-        say(text)
+        if chat:
+            chats.add_answer(chat, text, made)
+        ui("showGeminiResponse", text, chat, list(made))
+        say(spoken(text) if written else text)
 
 
 def say(text):
@@ -324,12 +450,18 @@ def say(text):
         ui("setSpeaking", False)
 
 
-def handle(query, by_voice=False):
-    """Process one request from start to finish. A new request interrupts the previous one."""
-    query = normalise(query)
+def handle(query, by_voice=False, options=None):
+    """Process one request from start to finish. A new request interrupts the previous one.
+
+    options come from the typing box: files, tool ("search" or "image") and task (True for Task mode).
+    """
+    options = options or {}
+    attached, job, task = files.chosen(options.get("files")), options.get("tool"), bool(options.get("task"))
+    said, query = str(query or "").strip(), normalise(query)
     if not query:
         return
     stop()
+    chat = None
     with _busy:
         _cancelled.clear()
         if HUSH.fullmatch(query):
@@ -338,20 +470,34 @@ def handle(query, by_voice=False):
             if re.fullmatch(r"(?:new|clear|reset)(?: the)? (?:chat|conversation)", query.lower()):
                 new_conversation()
                 return respond("Fresh start. What's next?")
-            command = instant(query) or instant(without_name(query))
+            chat = chats.add_question(said, attached)
+            ui("chatQuestion", chat, said, attached)
+            if files.too_big(attached):
+                return respond("Those files are too big together. Please send fewer at a time.", chat)
+            if job == "search":
+                ui("showActivity", "searching Google")
+                return respond(search_google(query), chat, written=True)
+            if job == "image":
+                ctx = tools.Context(_helper(), _cancelled.is_set)
+                result = run_tool("create_image", {"prompt": query}, ctx)
+                return None if _cancelled.is_set() else respond(result, chat, ctx.files)
+            command = None if attached else instant(query) or instant(without_name(query))
             if command:
                 result = run_tool(*command, tools.Context(cancelled=_cancelled.is_set), by_voice)
-                return respond("Okay, I won't." if result == DECLINED else result)
+                return respond("Okay, I won't." if result == DECLINED else result, chat)
             ui("showActivity", "thinking")
+            made = []
             try:
-                answer = ask_ai(query, by_voice)
+                answer = ask_ai(query, by_voice, chat, attached, task, made)
+            except brain.CannotDo as e:
+                answer = str(e)
             except brain.AIUnavailable as e:
-                answer = classic(query, str(e))
+                answer = f"I could not read that. {e}" if attached else classic(query, str(e))
             if not _cancelled.is_set():
-                respond(answer)
+                respond(answer, chat, made, written=level_for(query, by_voice) != "fast")
         except Exception as e:
             print(f"❌ {type(e).__name__}: {e}")
-            respond("Sorry, something went wrong with that.")
+            respond("Sorry, something went wrong with that.", chat)
         finally:
             ui("hideActivity")
 

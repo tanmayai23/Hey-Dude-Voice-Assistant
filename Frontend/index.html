@@ -102,8 +102,94 @@
       <span class="ambient__vignette"></span>
     </div>
 
+    <!-- ======================== SIDEBAR ======================== -->
+    <div class="side-shade" id="SideShade"></div>
+    <aside class="side" id="Side" aria-label="Chats">
+      <header class="side__head">
+        <img src="logo.svg" alt="" />
+        <strong data-assistant-name>Hey Dude</strong>
+        <button type="button" class="side__icon" id="SideSearchBtn" title="Search chats" aria-label="Search chats" aria-expanded="false"><i class="bi bi-search"></i></button>
+        <button type="button" class="side__icon" id="SideClose" title="Close sidebar" aria-label="Close sidebar"><i class="bi bi-layout-sidebar"></i></button>
+      </header>
+      <input class="side__search" id="SideSearch" type="search" placeholder="Search chats" aria-label="Search chats" autocomplete="off" hidden />
+      <nav class="side__nav" aria-label="Pages">
+        <button type="button" class="side__link side__link--new" id="NewChatBtn"><i class="bi bi-pencil-square"></i> New chat</button>
+        <button type="button" class="side__link" id="ScheduledBtn"><i class="bi bi-clock"></i> Scheduled</button>
+        <button type="button" class="side__link" id="NotesBtn"><i class="bi bi-journal-text"></i> Notes</button>
+      </nav>
+      <div class="side__list" id="ChatList"></div>
+      <p class="side__empty" id="ChatsEmpty">Your chats will appear here.</p>
+      <button type="button" class="side__clear" id="DeleteAllBtn" hidden><i class="bi bi-trash3"></i> Delete all chats</button>
+      <footer class="side__foot">
+        <span class="side__face" id="SideFace" aria-hidden="true">Y</span>
+        <span class="side__who"><b id="SideName">You</b><small>Chats saved on this laptop</small></span>
+        <button type="button" class="side__icon" data-bs-toggle="modal" data-bs-target="#exampleModal" title="Settings" aria-label="Settings"><i class="bi bi-gear"></i></button>
+      </footer>
+    </aside>
+    <template id="ChatRow">
+      <div class="chatrow"><button type="button" class="chatrow__open"></button><button type="button" class="chatrow__more" aria-haspopup="menu"><i class="bi bi-three-dots"></i></button></div>
+    </template>
+    <div class="chatmenu" id="ChatMenu" role="menu" hidden>
+      <button type="button" role="menuitem" data-do="pin"><i class="bi bi-pin-angle"></i> <span>Pin</span></button>
+      <button type="button" role="menuitem" data-do="rename"><i class="bi bi-pencil"></i> <span>Rename</span></button>
+      <button type="button" role="menuitem" data-do="delete" class="is-danger"><i class="bi bi-trash3"></i> <span>Delete</span></button>
+    </div>
+    <!-- Menus of the typing box -->
+    <div class="popmenu" id="PlusMenu" role="menu" aria-label="Add files and tools" hidden>
+      <button type="button" role="menuitem" data-do="upload"><i class="bi bi-paperclip"></i> Upload files</button>
+      <button type="button" role="menuitem" data-do="drive"><i class="bi bi-google"></i> Add from Drive</button>
+      <button type="button" role="menuitem" data-sub="UploadMenu" aria-haspopup="menu" aria-expanded="false"><i class="bi bi-three-dots"></i> More uploads <i class="bi bi-chevron-right"></i></button>
+      <hr />
+      <button type="button" role="menuitem" data-do="search"><i class="bi bi-search"></i> Search Google</button>
+      <button type="button" role="menuitem" data-do="image"><i class="bi bi-palette"></i> Create image</button>
+      <button type="button" role="menuitem" data-sub="ToolMenu" aria-haspopup="menu" aria-expanded="false"><i class="bi bi-three-dots"></i> More tools <i class="bi bi-chevron-right"></i></button>
+    </div>
+    <div class="popmenu" id="UploadMenu" role="menu" aria-label="More uploads" hidden>
+      <button type="button" role="menuitem" data-do="photos"><i class="bi bi-image"></i> Photos</button>
+      <button type="button" role="menuitem" data-do="screen"><i class="bi bi-display"></i> Picture of my screen</button>
+      <button type="button" role="menuitem" data-do="clipboard"><i class="bi bi-clipboard"></i> What I copied</button>
+    </div>
+    <div class="popmenu" id="ToolMenu" role="menu" aria-label="More tools" hidden>
+      <button type="button" role="menuitem" data-do="briefing"><i class="bi bi-sun"></i> Daily briefing</button>
+      <button type="button" role="menuitem" data-do="news"><i class="bi bi-newspaper"></i> Latest news</button>
+      <button type="button" role="menuitem" data-do="remind"><i class="bi bi-alarm"></i> Set a reminder</button>
+      <button type="button" role="menuitem" data-do="note"><i class="bi bi-journal-plus"></i> Take a note</button>
+    </div>
+    <div class="popmenu popmenu--models" id="ModelMenu" role="menu" aria-label="Choose the AI" hidden></div>
+    <div class="dropzone" aria-hidden="true"><i class="bi bi-file-earmark-arrow-up"></i> Drop files to add them</div>
+    <dialog class="sheet" id="DriveDialog" aria-labelledby="DriveTitle">
+      <form class="sheet__card" id="DriveForm" novalidate>
+        <h2 id="DriveTitle">Add from Drive</h2>
+        <p>Paste the link of a file that is shared with “Anyone with the link”.</p>
+        <input class="sheet__input" id="DriveLink" type="url" placeholder="https://drive.google.com/…" aria-label="Drive link" autocomplete="off" />
+        <p class="sheet__error" id="DriveError" role="alert"></p>
+        <div class="sheet__actions">
+          <button type="button" class="sheet__btn" id="DriveCancel">Cancel</button>
+          <button type="submit" class="sheet__btn sheet__btn--main">Add</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog class="sheet" id="AskDialog" aria-labelledby="AskTitle">
+      <div class="sheet__card">
+        <h2 id="AskTitle"></h2>
+        <p id="AskText"></p>
+        <div class="sheet__actions">
+          <button type="button" class="sheet__btn" id="AskNo">Cancel</button>
+          <button type="button" class="sheet__btn sheet__btn--danger" id="AskYes">Delete</button>
+        </div>
+      </div>
+    </dialog>
+    <dialog class="sheet" id="PageDialog" aria-labelledby="PageTitle">
+      <div class="sheet__card">
+        <header><h2 id="PageTitle"></h2><button type="button" class="side__icon" id="PageClose" aria-label="Close"><i class="bi bi-x-lg"></i></button></header>
+        <p id="PageEmpty"></p>
+        <ul class="sheet__list" id="PageList"></ul>
+      </div>
+    </dialog>
+
     <!-- ======================== TOP ======================== -->
     <header class="top">
+      <button type="button" class="ic-btn" id="SideOpen" title="Open sidebar" aria-label="Open sidebar"><i class="bi bi-layout-sidebar"></i></button>
       <a class="brand" href="#">
         <img class="brand__node" src="logo.svg" alt="" />
         <span class="brand__lock">
@@ -117,9 +203,6 @@
           <span class="status-dot"></span>
           <span class="status-text">linking</span>
         </span>
-        <button class="ic-btn" id="ChatBtn" data-bs-toggle="offcanvas" data-bs-target="#offcanvasscrolling" title="History">
-          <i class="bi bi-clock-history"></i>
-        </button>
         <button class="ic-btn" id="SettingBtn" data-bs-toggle="modal" data-bs-target="#exampleModal" title="Settings">
           <i class="bi bi-sliders2"></i>
         </button>
@@ -136,24 +219,19 @@
         <h1 class="hero__title">Good <span id="GreetTimeWord">evening</span>, <span id="GreetName">friend</span></h1>
         <p class="hero__state" id="HeroState" role="status"></p>
         <p class="hero__caption" id="OrbCaption" role="status">Tap the orb and talk to me</p>
+        <button type="button" class="hush" id="HushBtn"><i class="bi bi-stop-fill"></i> Stop</button>
       </section>
 
-      <!-- Gemini response card -->
-      <div id="geminiResponse" class="response" hidden>
-        <header class="response__head">
-          <span class="response__sigil"><i class="bi bi-stars"></i></span>
-          <span class="response__title"><span data-assistant-name>Hey Dude</span> responds</span>
-          <button class="ic-btn ic-btn--sm" onclick="closeGeminiResponse()" aria-label="Close">
-            <i class="bi bi-x-lg"></i>
-          </button>
-        </header>
-        <div class="response__body" id="geminiResponseText"></div>
-      </div>
+      <!-- The open conversation -->
+      <div class="thread" id="Thread" role="log" aria-label="Conversation" tabindex="0"></div>
 
       <!-- Composer -->
       <section class="composer-wrap">
         <div class="composer" id="Composer">
           <div class="composer__shell">
+            <div class="attached" id="Attached" aria-label="Added files" hidden></div>
+            <button type="button" class="plus-btn" id="PlusBtn" title="Add files and tools" aria-label="Add files and tools" aria-haspopup="menu" aria-expanded="false"><i class="bi bi-plus-lg"></i></button>
+            <button type="button" class="tool-chip" id="ToolChip" hidden></button>
             <input
               id="ChatBox"
               class="composer__input"
@@ -164,6 +242,8 @@
             />
             <input id="SearchBar" type="hidden" />
             <button id="SearchBtn" type="button" hidden aria-hidden="true"></button>
+
+            <button type="button" class="model-btn" id="ModelBtn" title="Choose the AI" aria-haspopup="menu" aria-expanded="false"><span id="ModelName">Auto</span><i class="bi bi-chevron-down"></i></button>
 
             <!-- Live mic level meter (audio confirmation) -->
             <span class="micmeter" id="MicMeter" aria-hidden="true">
@@ -185,7 +265,14 @@
             </button>
           </div>
         </div>
-
+        <div class="modes" role="group" aria-label="Mode">
+          <button type="button" data-mode="chat" aria-pressed="true">Chat</button>
+          <button type="button" data-mode="task" aria-pressed="false">Task</button>
+          <span id="ModeHint"></span>
+          <span class="composer__error" id="ComposerError" role="alert"></span>
+        </div>
+        <input type="file" id="FilePicker" multiple hidden />
+        <input type="file" id="PhotoPicker" accept="image/*" multiple hidden />
       </section>
 
       <!-- Live transcription bar -->
@@ -252,10 +339,6 @@
            data-url="https://github.com" href="#" title="GitHub">
           <i class="bi bi-github"></i>
         </a>
-        <span class="dock__launch-divider" aria-hidden="true"></span>
-        <button class="dock__reset" id="ResetChatBtn" title="New conversation">
-          <i class="bi bi-arrow-counterclockwise"></i>
-        </button>
       </div>
     </footer>
 
@@ -287,36 +370,6 @@
       <div class="sys-alert__actions">
         <button class="primary-btn primary-btn--sm" id="SysAlertYes">Haan</button>
         <button class="ghost-btn ghost-btn--sm" id="SysAlertNo">Nahi</button>
-      </div>
-    </div>
-
-    <!-- ======================== HISTORY OFFCANVAS ======================== -->
-    <div
-      class="offcanvas offcanvas-end canvas-jarvis"
-      tabindex="-1"
-      id="offcanvasscrolling"
-      data-bs-scroll="true"
-    >
-      <div class="offcanvas-header">
-        <div>
-          <div class="canvas__kicker">ARCHIVE</div>
-          <h5 class="offcanvas-title">Transmissions</h5>
-        </div>
-        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas" aria-label="Close"></button>
-      </div>
-      <div class="offcanvas-body">
-        <div id="chatHistoryContainer">
-          <div class="logempty" id="emptyHistoryMessage">
-            <i class="bi bi-broadcast" style="font-size: 2rem; opacity: 0.4"></i>
-            <p>No transmissions yet.</p>
-          </div>
-          <div id="chatHistoryList"></div>
-        </div>
-        <div class="canvas__foot">
-          <button class="ghost-btn ghost-btn--sm" id="clearHistoryBtn">
-            <i class="bi bi-trash3"></i> clear archive
-          </button>
-        </div>
       </div>
     </div>
 
@@ -478,6 +531,8 @@
     <script src="welcome.js"></script>
     <script src="main.js"></script>
     <script src="orb.js"></script>
+    <script src="chats.js"></script>
+    <script src="composer.js"></script>
     <script src="controller.js"></script>
     <script src="assistant.js"></script>
 
