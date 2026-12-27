@@ -45,13 +45,17 @@ python -m venv .venv
 .venv\Scripts\activate
 pip install -r requirements.txt
 copy .env.example .env
-python run.py
+python install.py
 ```
 
-The app opens in its own window. Press **Get started**, name your assistant, then tap the orb and talk, or just type.
+This adds a **Hey Dude** icon to your desktop and Start menu. Double-click it and the app opens in its own window. Press **Get started**, name your assistant, then tap the orb and talk, or just type.
 
 > [!TIP]
 > Try "remind me to stretch in 5 minutes" first. It works without any AI key.
+
+The icon runs the app from this folder, so keep the folder. If you move it, make a new `.venv` there and run `python install.py` again. To remove Hey Dude from Windows, use Settings > Apps > Installed apps; your data and this folder stay.
+
+While developing, `python run.py` starts the same app with its messages in the terminal.
 
 ### Optional: starter shortcuts and contacts
 
@@ -90,8 +94,8 @@ Questions and multi-step requests need one of these. Set it in `.env`:
 | | Gemini | Ollama |
 |---|---|---|
 | **Runs** | In Google's cloud | On your laptop |
-| **Setup** | Put a [Gemini API key](https://aistudio.google.com/apikey) in `GEMINI_API_KEY` | Install [Ollama](https://ollama.com), then `ollama pull qwen3:4b` |
-| **Speed** | Depends on your internet | Slow without a graphics card: over a minute per step on our test laptop |
+| **Setup** | Put a [Gemini API key](https://aistudio.google.com/apikey) in `GEMINI_API_KEY` | Install [Ollama](https://ollama.com), then `ollama pull qwen2.5:3b` |
+| **Speed** | Depends on your internet | About 6 seconds for a chat and 15 for an action on our test laptop, without a graphics card |
 | **Reads your screen** | Yes | Only with a vision model in `OLLAMA_VISION_MODEL` |
 | **Live web search** | Yes, with billing on. Otherwise it looks through news headlines | News headlines |
 
@@ -156,7 +160,7 @@ Everything is optional. [.env.example](.env.example) has the full list with link
 | `AI_PROVIDER` | `auto` | `auto`, `gemini` or `ollama` |
 | `GEMINI_API_KEY` | none | Turns on Gemini |
 | `GEMINI_MODEL` | `gemini-3.5-flash-lite` | Which Gemini model to try first. If it is busy, another one steps in |
-| `OLLAMA_MODEL` | `qwen3:4b` | Local model; it must support tools |
+| `OLLAMA_MODEL` | `qwen2.5:3b` | Local model; it must support tools |
 | `OLLAMA_VISION_MODEL` | none | Local model that can look at your screen |
 | `HEYDUDE_VOICE` | `en-IN-PrabhatNeural` | The voice until you choose one in Settings: any edge-tts voice, or `offline` to keep speech output on your laptop |
 | `ENABLE_HOTWORD` | `true` | Listen for "Hey" and the name |
@@ -194,6 +198,7 @@ When the AI looks up a contact, it gets matching names but not phone numbers.
 ## 📁 Project structure
 
 ```text
+├── install.py               Adds the desktop icon, or removes it
 ├── run.py                   Start here: face login, then the app
 ├── main.py                  Opens the window and starts background work
 ├── hotword_detection.py     Wake word
@@ -202,6 +207,7 @@ When the AI looks up a contact, it gets matching names but not phone numbers.
 │   ├── tools.py             The 31 things it can do
 │   ├── brain.py             Gemini and Ollama
 │   ├── command.py           Microphone and messages from the interface
+│   ├── desktop.py           One copy at a time, its window and log file
 │   ├── listen_box.py        The box over other apps, and its shortcut
 │   ├── dictation.py         Voice typing
 │   ├── ears.py              Hears whole sentences
@@ -247,7 +253,7 @@ Add `confirm=` to make it ask first. Issues and pull requests are welcome; pleas
 | It does not hear you | Allow the microphone in Windows Settings > Privacy & security > Microphone, and check your internet |
 | The face login refuses you | Retrain in the light you normally use, or set `SKIP_FACE_AUTH=true` |
 | WhatsApp does not open | Install WhatsApp Desktop and sign in |
-| The window does not open | Open `http://localhost:8006` in Edge. If that fails, close any other copy of the app |
+| The window does not open | Open `http://localhost:8006` in Edge. If that fails, read `HeyDude.log` in `%LOCALAPPDATA%\HeyDude` |
 
 ## 📄 License
 

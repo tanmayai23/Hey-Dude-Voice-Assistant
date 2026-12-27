@@ -236,7 +236,7 @@ def ask_ai(query, by_voice):
     for engine in ([_engine] if _engine else brain.candidates(tools.schemas())):
         engine.cancelled = _cancelled.is_set
         if engine.name == "Ollama":
-            ui("showActivity", "thinking on this laptop, may take a minute")
+            ui("showActivity", "thinking on this laptop, may take a few seconds")
         try:
             reply = engine.start(message)
             _use(engine)

@@ -153,7 +153,7 @@ class OllamaBrain:
 
     def __init__(self, tools):
         self.url = (os.getenv("OLLAMA_URL") or "http://localhost:11434").rstrip("/")
-        self.model = os.getenv("OLLAMA_MODEL") or "qwen3:4b"
+        self.model = os.getenv("OLLAMA_MODEL") or "qwen2.5:3b"
         self.vision_model = os.getenv("OLLAMA_VISION_MODEL")
         self.tools, self.previous_tools = [], []
         self.turns = []

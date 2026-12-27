@@ -9,7 +9,7 @@ warnings.filterwarnings("ignore", category=UserWarning, module="eel")
 
 from Backend.features import *
 from Backend.command import *
-from Backend import agent, listen_box, monitor, wake_word
+from Backend import agent, desktop, listen_box, monitor, wake_word
   
 # we do this beacuse we have to do multithreading
 def start():
@@ -121,7 +121,7 @@ def start():
             return {"status": "error", "error": str(e)}
 
     # Start the Eel server and open browser automatically in Edge app mode
-    os.system('start msedge.exe --app="http://localhost:8006"')
+    desktop.open_window()
     eel.start('index.html', mode=None, host='localhost', port=8006, block=True)
 
 

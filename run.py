@@ -11,9 +11,14 @@ warnings.filterwarnings("ignore", category=UserWarning)
 import multiprocessing
 import os
 import sys
+import traceback
 
 from dotenv import load_dotenv
+
+os.chdir(os.path.dirname(os.path.abspath(__file__)))  # the desktop icon can start it from anywhere
 load_dotenv()
+
+from Backend import desktop
 
 try:
     sys.stdout.reconfigure(encoding="utf-8")
@@ -37,7 +42,7 @@ def start():
 
             if not authenticated:
                 print("\n❌ Authentication failed. Exiting.\n")
-                input("Press Enter to exit...")
+                desktop.tell("Your face was not recognised, so Hey Dude will close.")
                 sys.exit(1)
             print("\n✅ Authentication successful!\n")
 
@@ -45,14 +50,12 @@ def start():
             print("\n⚠️  Face recognition model not found. To set up:")
             print("    1. python Backend/auth/sample.py")
             print("    2. python Backend/auth/trainer.py\n")
-            choice = input("Continue without authentication? (y/n): ").lower()
-            if choice != 'y':
+            if not desktop.ask("Face login is not set up yet. Continue without it?"):
                 sys.exit(1)
 
         except Exception as e:
             print(f"\n⚠️  Face auth error: {e}")
-            choice = input("Continue without authentication? (y/n): ").lower()
-            if choice != 'y':
+            if not desktop.ask("Face login did not work. Continue without it?"):
                 sys.exit(1)
     else:
         print("ℹ️  Face authentication skipped (SKIP_FACE_AUTH=true).")
@@ -65,4 +68,13 @@ def start():
 
 if __name__ == '__main__':
     multiprocessing.freeze_support()
-    start()
+    if not desktop.first_copy():
+        desktop.show_window()
+        sys.exit()
+    desktop.quiet_output()
+    try:
+        start()
+    except Exception as e:
+        traceback.print_exc()
+        desktop.tell(f"Hey Dude could not start.\n\n{e}")
+        sys.exit(1)

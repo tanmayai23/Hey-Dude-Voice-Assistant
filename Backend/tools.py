@@ -60,7 +60,7 @@ def schemas():
 HINTS = {
     "open_app": r"open|launch|start|khol|chalu", "close_app": r"close|quit|exit|band",
     "open_website": r"website|link|url|https?|\.com|\.in\b", "google_in_browser": r"google|search|look up|find out|latest|price",
-    "play_youtube": r"play|youtube|song|video|gaana|bajao", "volume": r"volume|loud|quiet|mute|sound|awaaz",
+    "play_youtube": r"play|song|video|gaana|bajao|^(?!.*(?:open|launch|khol)).*youtube", "volume": r"volume|loud|quiet|mute|sound|awaaz",
     "brightness": r"bright|dim|dark", "media": r"pause|resume|next|previous|skip",
     "system_status": r"battery|cpu|memory|ram|disk|storage", "power": r"lock|sleep|shut ?down|restart|reboot",
     "take_screenshot": r"screenshot|capture", "look_at_screen": r"screen|see this|looking at",
@@ -70,7 +70,7 @@ HINTS = {
     "set_reminder": r"remind|timer|alarm", "list_reminders": r"reminders", "cancel_reminder": r"(?:cancel|delete|remove).*(?:remind|timer|alarm)",
     "notes": r"\bnotes?\b|to-?do|list", "find_files": r"file|document|pdf|folder|resume|report",
     "top_memory_apps": r"\bram\b|memory|slow|heavy", "clean_up": r"clean|saaf|cache|free up|temp",
-    "download_file": r"download", "write_in_notepad": r"notepad",
+    "download_file": r"download", "write_in_notepad": r"(?=.*notepad).*(?:writ|likh|type|typing|note down|put|save)",
     "open_file": r"file|document|pdf|report", "whatsapp": r"whatsapp|message|text|tell|call|bolo|bhej",
 }
 

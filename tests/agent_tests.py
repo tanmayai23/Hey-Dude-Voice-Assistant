@@ -13,7 +13,7 @@ os.environ["HEYDUDE_DB"] = os.path.join(tempfile.mkdtemp(), "test.db")
 
 import pyautogui  # noqa: E402,F401  (loading it may run a Windows command, so load it before subprocess is faked)
 
-from Backend import agent, brain, command, dictation, listen_box, monitor, store, tools, voice  # noqa: E402
+from Backend import agent, brain, command, desktop, dictation, listen_box, monitor, store, tools, voice  # noqa: E402
 
 
 class FakeBrain:
@@ -384,6 +384,45 @@ class AgentTests(unittest.TestCase):
 
     def test_speech_cleanup(self):
         self.assertEqual(voice.clean("**Hi** 👋 see [docs](http://x.y)"), "Hi see docs")
+
+
+class OfflineToolChoiceTests(unittest.TestCase):
+    def offered(self, query):
+        return {t["name"] for t in tools.relevant(query)}
+
+    def test_opening_an_app_does_not_offer_writing_or_playing(self):
+        for query in ("Open notepad", "Notepad kholo", "Open YouTube", "youtube kholo"):
+            self.assertEqual(self.offered(query), {"open_app"}, query)
+
+    def test_writing_and_playing_are_still_offered(self):
+        self.assertIn("write_in_notepad", self.offered("Open notepad and write a poem"))
+        self.assertIn("write_in_notepad", self.offered("notepad me shopping list likho"))
+        self.assertIn("play_youtube", self.offered("Open youtube and play Arijit Singh"))
+        self.assertIn("play_youtube", self.offered("find cooking tips on youtube"))
+
+
+class DesktopTests(unittest.TestCase):
+    def windows(self, *titles, minimised=False):
+        gui = mock.Mock(error=OSError)
+        gui.EnumWindows.side_effect = lambda look, extra: [look(i, extra) for i in range(len(titles))]
+        gui.GetWindowText.side_effect = lambda hwnd: titles[hwnd]
+        gui.GetClassName.return_value = "Chrome_WidgetWin_1"
+        gui.IsIconic.return_value = minimised
+        return gui
+
+    def test_opening_it_again_shows_the_window_that_is_already_there(self):
+        gui = self.windows("News - Edge", "Dudo · Personal Intelligence", minimised=True)
+        with mock.patch.object(desktop, "win32gui", gui), mock.patch.object(desktop, "open_window") as opened:
+            desktop.show_window()
+        opened.assert_not_called()
+        self.assertEqual(gui.ShowWindow.call_args.args[0], 1)
+        gui.SetForegroundWindow.assert_called_once_with(1)
+
+    def test_a_missing_window_is_opened_again(self):
+        with mock.patch.object(desktop, "win32gui", self.windows("News - Edge")), \
+                mock.patch.object(desktop, "open_window") as opened:
+            desktop.show_window()
+        opened.assert_called_once_with()
 
 
 if __name__ == "__main__":
