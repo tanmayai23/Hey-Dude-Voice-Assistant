@@ -1,6 +1,6 @@
 """
-Wake word detection: "Hey" + the name you gave the assistant ("Hey Dude" always works)
-Uses speech_recognition library - works without API keys
+The online wake word, used only when the one on this laptop (Backend/wake_word.py) cannot be.
+It sends what is said near the microphone to Google's free speech service.
 """
 
 import speech_recognition as sr
@@ -9,14 +9,14 @@ import time
 from Backend import command, store
 from Backend.ears import Ears
 
-def listen_for_hotword(on_wake):
-    """Listen forever; call on_wake(command) when called. command is "" if only the name was said."""
+def listen_for_hotword(on_wake, wanted=lambda: True):
+    """Listen while wanted(); call on_wake(command) when called. command is "" if only the name was said."""
     recognizer = Ears(pause=0.6)
 
     print(f"🎤 Say 'Hey {store.call_name().title()}' at any time")
     with sr.Microphone() as source:
         recognizer.calibrate(source, duration=1)
-        while True:
+        while wanted():
             try:
                 audio = recognizer.listen(source, timeout=5, phrase_time_limit=10)
                 if command.is_listening():

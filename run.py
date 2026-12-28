@@ -63,13 +63,14 @@ def start():
     # Defer main import so .env is loaded and any auth import errors above
     # don't prevent the app from starting.
     from main import start as app_start
-    app_start()
+    app_start(window="--background" not in sys.argv)
 
 
 if __name__ == '__main__':
     multiprocessing.freeze_support()
     if not desktop.first_copy():
-        desktop.show_window()
+        if "--background" not in sys.argv:
+            desktop.show_window()
         sys.exit()
     desktop.quiet_output()
     try:

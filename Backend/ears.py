@@ -28,8 +28,16 @@ class Ears(sr.Recognizer):
     def energy_threshold(self, value):
         self._threshold = max(QUIETEST, min(value, self._threshold * self._rise))
 
-    def calibrate(self, source, duration=0.4):
-        """Measure how loud the room is. Call once after opening the microphone."""
+    def calibrate(self, source, duration=0.4, room=None):
+        """Measure how loud the room is. Call once after opening the microphone.
+
+        room is that loudness if it is already known; then no time, and none of your words, go into measuring.
+        """
+        self._rise = 1.09 ** (source.CHUNK / source.SAMPLE_RATE)  # 9% a second
+        if room is not None:
+            self._threshold = max(QUIETEST, min(room * self.dynamic_energy_ratio, 1500.0))
+            return
+        self._rise = math.inf
         usual, self.dynamic_energy_adjustment_damping = self.dynamic_energy_adjustment_damping, 0.01
         self.adjust_for_ambient_noise(source, duration=duration)
         self.dynamic_energy_adjustment_damping = usual

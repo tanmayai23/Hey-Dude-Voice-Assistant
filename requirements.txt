@@ -6,7 +6,7 @@ urllib3>=2.8.1  # older versions have known security problems
 
 # AI and voice
 google-genai>=3.12
-edge-tts>=7.4.2
+edge-tts>=7.4.3
 SpeechRecognition>=3.19.0
 PyAudio
 audioop-lts; python_version >= "3.13"
@@ -27,6 +27,5 @@ PyAutoGUI
 pyperclip
 pywhatkit
 
-# Optional offline wake word (see .env.example)
-# pvporcupine
-# pvrecorder
+# Hears "Hey <name>" on this laptop
+sherpa-onnx>=2.0.4

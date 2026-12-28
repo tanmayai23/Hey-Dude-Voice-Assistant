@@ -1,4 +1,4 @@
-// Each time the app opens: "hello friend" among floating demos, then name your assistant, then the app.
+// The first time the app opens: "hello friend" among floating demos, then name your assistant, then the app.
 // Settings can rename it or replay this; so does opening index.html#welcome.
 
 // Hosted as a plain web page there is no Python behind it, so say that instead of waiting forever
@@ -105,7 +105,6 @@ document.addEventListener("DOMContentLoaded", function () {
       const ways = [setup.wake && `Say “Hey ${spokenName(result.name)}”`, setup.shortcut && `press ${setup.shortcut}`].filter(Boolean).join(" or ");
       if (ways) el("WelcomeReady").textContent = ways[0].toUpperCase() + ways.slice(1) + " in any app to talk.";
       step("ready");
-      sessionStorage.setItem("welcomed", "yes");
       setTimeout(() => close(true), 3600);
     });
   });
@@ -137,6 +136,22 @@ document.addEventListener("DOMContentLoaded", function () {
 
   el("InputVoice").addEventListener("change", (e) => eel.set_voice(e.target.value));
 
+  el("Autostart").addEventListener("change", (e) => eel.set_autostart(e.target.checked)((on) => (e.target.checked = on)));
+
+  // Learning how you say the name: Python listens and reports each step
+  el("TeachWake").addEventListener("click", () => {
+    el("TeachWake").disabled = true;
+    el("TeachResult").textContent = "Getting ready…";
+    eel.teach_wake()((started) => {
+      if (!started) wakeLesson("That cannot start right now. Try again in a moment.", "off");
+    });
+  });
+  function wakeLesson(text, state) {
+    el("TeachResult").textContent = text;
+    el("TeachWake").disabled = state === "on";
+  }
+  if (backend) eel.expose(wakeLesson, "wakeLesson");
+
   function begin(found) {
     setup = found;
     const voices = setup.voices || { "": "Only in the Windows app" };
@@ -146,8 +161,10 @@ document.addEventListener("DOMContentLoaded", function () {
     showName(setup.name);
     el("InputShortcut").value = setup.shortcut || "Only in the Windows app";
     el("InputShortcut").disabled = !setup.shortcut;
-    // Refreshing the page does not ask again; opening the app does
-    if (setup.done && sessionStorage.getItem("welcomed") && location.hash !== "#welcome") close(false);
+    el("WakeSettings").hidden = !(setup.wake && setup.teach);
+    el("AutostartRow").hidden = !("autostart" in setup);
+    el("Autostart").checked = !!setup.autostart;
+    if (setup.done && location.hash !== "#welcome") close(false);
     else open(setup.done ? setup.name : "");
   }
   if (backend) {

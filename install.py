@@ -58,6 +58,11 @@ def uninstall():
         winreg.DeleteKey(winreg.HKEY_CURRENT_USER, KEY)
     except FileNotFoundError:
         pass
+    try:
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, r"Software\Microsoft\Windows\CurrentVersion\Run", 0, winreg.KEY_SET_VALUE) as key:
+            winreg.DeleteValue(key, "HeyDude")  # starting with Windows
+    except OSError:
+        pass
     message = f"{NAME} was removed from Windows.\n\nYour data and the program files are still in:\n{ROOT}"
     if sys.stdout:
         print(message)

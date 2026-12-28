@@ -1,6 +1,7 @@
 """What the app needs to behave like an installed program: no console, one copy at a time, its own window."""
 import os
 import sys
+import winreg
 
 import win32api
 import win32con
@@ -27,6 +28,33 @@ def first_copy():
     global _mutex
     _mutex = win32event.CreateMutex(None, False, "Local\\HeyDudeVoiceAssistant")
     return win32api.GetLastError() != winerror.ERROR_ALREADY_EXISTS
+
+
+RUN_KEY, RUN_NAME = r"Software\Microsoft\Windows\CurrentVersion\Run", "HeyDude"
+
+
+def starts_with_windows():
+    try:
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, RUN_KEY) as key:
+            return bool(winreg.QueryValueEx(key, RUN_NAME)[0])
+    except OSError:
+        return False
+
+
+def start_with_windows(on):
+    """Start in the background at sign-in, or stop doing so. Returns what is set now."""
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    python = os.path.join(os.path.dirname(sys.executable), "pythonw.exe")  # Python without the black window
+    try:
+        with winreg.CreateKey(winreg.HKEY_CURRENT_USER, RUN_KEY) as key:
+            if on:
+                winreg.SetValueEx(key, RUN_NAME, 0, winreg.REG_SZ, f'"{python}" "{os.path.join(root, "run.py")}" --background')
+            else:
+                winreg.DeleteValue(key, RUN_NAME)
+    except OSError as e:
+        if on:
+            print(f"⚠️  Could not set the app to start with Windows: {e}")
+    return starts_with_windows()
 
 
 def open_window():

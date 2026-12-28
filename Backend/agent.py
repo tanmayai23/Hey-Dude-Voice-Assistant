@@ -304,6 +304,9 @@ def ask_ai(query, by_voice, chat=None, attached=(), task=False, made=None):
         context += f" User: {me['name']}."
     if facts:
         context += " Remembered facts: " + "; ".join(facts) + "."
+    if by_voice:
+        context += (" This was spoken and written down by speech recognition, so words may be misheard or misspelled, Hindi ones"
+                    " above all: work out what was most likely meant, and only ask if two meanings are equally likely.")
     if level != "fast":
         context += (" This answer is read on screen: be thorough and well organised, use markdown, put code in fenced"
                     " blocks and write maths in plain text, not LaTeX. Start with a one or two sentence summary, which is the part spoken aloud.")

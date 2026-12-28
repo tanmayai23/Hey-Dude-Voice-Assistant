@@ -18,7 +18,9 @@ os.environ["HEYDUDE_DB"] = os.path.join(tempfile.mkdtemp(), "test.db")
 
 import pyautogui  # noqa: E402,F401  (loading it may run a Windows command, so load it before subprocess is faked)
 
-from Backend import agent, brain, chats, command, desktop, dictation, files, listen_box, monitor, store, tools, voice  # noqa: E402
+from Backend import agent, brain, chats, command, desktop, dictation, files, listen_box, monitor, sounds, store, tools, voice, wake_word  # noqa: E402
+
+REAL_SPEAK = voice.speak
 
 
 class FakeBrain:
@@ -280,6 +282,18 @@ class AgentTests(unittest.TestCase):
         self.assertEqual(self.talk("stop", "volume up")[0], [])
         self.assertEqual(self.talk(), ([], [], 0))  # silence just closes it
 
+    def test_goodbye_ends_the_conversation(self):
+        self.addCleanup(self.clear_name)
+        store.set_assistant_name("Duo")
+        for text in ("Good night bye-bye", "bye", "Goodbye Duo", "ok thank you, bye bye", "Good night, Duo!", "chalo bye", "that's all for now",
+                     "that’s all", "phir milte hain", "main sone ja raha hun good night", "शुभ रात्रि", "गुड नाइट बाय बाय", "goodnight boss"):
+            self.assertTrue(command.is_goodbye(text), text)
+        for text in ("send Ravi good night", "say bye to mom on whatsapp", "good night in Hindi", "what does bye mean", "good morning", "thank you",
+                     "buy milk", "play good night song", "set an alarm and good night", "duo", "", None):
+            self.assertFalse(command.is_goodbye(text), text)
+        self.assertEqual(self.talk("open YouTube", "good night bye-bye", "volume up")[0], ["open YouTube", "good night bye-bye"])
+        self.assertEqual(self.talk("volume up", first="bye")[0], ["bye"])
+
     def test_soft_words_after_loud_ones_are_kept(self):
         import array
         import speech_recognition as sr
@@ -301,6 +315,127 @@ class AgentTests(unittest.TestCase):
         ears, source = Ears(pause=0.8), Source()
         ears.calibrate(source)
         self.assertGreater(len(ears.listen(source, timeout=5).frame_data) / 32000, 4)  # 3.5 s of speech and the pause
+
+    # --- being called by name, on this laptop ---
+    def test_how_a_name_sounds(self):
+        heard = sounds.phrases("Dudo")
+        self.assertIn("HH EY1 D UW1 D OW1", heard)
+        self.assertIn("HH IY1 D UW1 D UW1", heard)  # as an Indian "Hey Dudo" is heard
+        self.assertEqual(sounds.latin("मीरा"), "meeraa")
+        self.assertIn("HH EY1 M IY1 R AH0", sounds.phrases("मीरा"))
+        self.assertTrue(sounds.phrases("Iron Man"))
+        self.assertIn("HH EY1 JH AA1 R V AH0 S", sounds.phrases("Jarvis", {"JARVIS": ["JH AA1 R V AH0 S"]}))
+        for name in ("日本", "X1", "B", ""):
+            self.assertEqual(sounds.phrases(name), [], name)
+        for name in ("Nova", "Christopher Columbus", "Szczęsny"):
+            self.assertLessEqual(len(sounds.phrases(name)), 122, name)
+
+    def test_only_words_for_the_assistant_count(self):
+        self.addCleanup(self.clear_name)
+        store.set_assistant_name("Duo")
+        for text, asked in (("hey duo open YouTube", "open YouTube"), ("hey do open YouTube", "open YouTube"), ("hey duo", ""),
+                            ("hey dua what is the time", "what is the time"), ("hey do kal ka mausam kaisa rahega", "kal ka mausam kaisa rahega"),
+                            ("hey do you know that song", None), ("he do it every day", None), ("mera do din baad exam hai", None)):
+            self.assertEqual(command.meant_for_me([text]), asked, text)
+        self.assertEqual(command.meant_for_me(["hey dew open", "hey duo open mail"]), "open mail")
+        self.assertIsNone(command.meant_for_me(["hey do you open", "hey duo open mail"]))  # the likeliest reading decides
+
+    def call(self, sound, guesses):
+        opened = []
+        with mock.patch.object(command, "_guesses", **guesses), \
+                mock.patch.object(command, "open_box", lambda first, greeting: opened.append((first, greeting))):
+            command.called(sound)
+        return opened
+
+    def test_answering_the_call(self):
+        self.addCleanup(self.clear_name)
+        store.set_assistant_name("Duo")
+        answers = [self.call(None, {})[0] for _ in range(6)]
+        self.assertTrue(all(first == "" and greeting in command.ANSWERS for first, greeting in answers))
+        self.assertTrue(all(a != b for a, b in zip(answers, answers[1:])))  # never the same words twice in a row
+        self.assertEqual(self.call(b"x", {"return_value": ["hey duo volume up"]}), [("volume up", "")])
+        self.assertEqual(self.call(b"x", {"return_value": ["hey do you know him"]}), [])
+        self.assertIn(self.call(b"x", {"return_value": []})[0][1], command.ANSWERS)  # a cough after the name
+        self.assertIn(self.call(b"x", {"side_effect": OSError("offline")})[0][1], command.ANSWERS)
+
+    def test_the_command_after_the_name_is_recorded(self):
+        import array
+        block = lambda level: array.array("h", [level, -level] * (wake_word.CHUNK // 2)).tobytes()  # noqa: E731
+        silence, speech = block(20), block(4000)
+
+        def follow(after, busy=False):
+            sound, calls = [silence] * 30 + [speech] * 8 + after, []
+
+            def read():
+                if len(sound) == 1:
+                    wake_word.refresh()
+                return sound.pop(0) if sound else silence
+            at = iter(range(1000))
+            wake_word._stale.clear()
+            with mock.patch.object(wake_word, "heard", lambda *_: next(at) == 37), mock.patch.object(wake_word, "_active", True):
+                wake_word._follow(mock.Mock(), read, calls.append, lambda: busy)
+            wake_word._levels.clear()
+            return calls
+        self.assertEqual(follow([silence] * 40), [None])
+        (said,), length = follow([speech] * 20 + [silence] * 40), wake_word.CHUNK * 2
+        self.assertGreater(said.count(speech), 27)  # the name and all of the command
+        self.assertLess(len(said) / length, 65)
+        self.assertEqual(follow([silence] * 40, busy=True), [])
+
+    def test_taught_sounds_belong_to_one_name(self):
+        self.addCleanup(self.clear_name)
+        self.addCleanup(lambda: store.save_setting("wake_sounds", ""))
+        store.set_assistant_name("Duo")
+        detector = mock.Mock()
+        with mock.patch.object(wake_word, "transcribe_sounds", return_value=["HH IY1 D UW1 W", "HH", "HH IY1 " + "D UW1 " * 9]), \
+                mock.patch.object(wake_word, "spotter", return_value=detector) as made, \
+                mock.patch.object(wake_word, "catches", side_effect=[True, True, False]):
+            self.assertEqual(wake_word.teach([b"1", b"2", b"3"]), 2)
+        made.assert_called_with(own=["HH IY1 D UW1 W"])  # too short or too long to be the name: left out
+        self.assertEqual(wake_word.taught(), ["HH IY1 D UW1 W"])
+        store.set_assistant_name("Nova")
+        self.assertEqual(wake_word.taught(), [])
+
+    def test_wake_word_can_be_paused(self):
+        self.addCleanup(lambda: store.save_setting("wake", "on"))
+        self.assertTrue(wake_word.enabled())
+        store.save_setting("wake", "off")
+        self.assertFalse(wake_word.enabled())
+        store.save_setting("wake", "on")
+        with mock.patch.dict(os.environ, {"ENABLE_HOTWORD": "false"}):
+            self.assertFalse(wake_word.enabled())
+
+    # --- speaking ---
+    def test_speech_starts_with_the_first_sentence(self):
+        self.assertEqual(voice.pieces("One."), ["One."])
+        self.assertEqual(voice.pieces("Haan. It is sunny today. Take water. Wear a cap."),
+                         ["Haan. It is sunny today.", "Take water. Wear a cap."])
+        played, recorded = [], []
+
+        def record(text, path, wanted=None, patience=0):
+            if "bad" in text:
+                raise OSError("dropped")
+            with open(path, "w") as file:
+                file.write(text)
+            recorded.append(path)
+
+        def play(path, generation):
+            with open(path) as file:
+                played.append(file.read())
+        text = "The first sentence. " + "The second one is quite a bit longer. " * 5 + "This bad one fails. " + "x" * 150 + "."
+        with mock.patch.object(voice, "_record", record), mock.patch.object(voice, "_play", play), \
+                mock.patch.object(voice, "_speak_offline", lambda text, generation: played.append("OFFLINE " + text)), \
+                mock.patch.object(voice, "chosen", return_value="en-IN-PrabhatNeural"):
+            REAL_SPEAK(text)
+        self.addCleanup(setattr, voice, "_neural_retry_at", 0.0)
+        self.assertEqual(played[0], "The first sentence.")
+        self.assertTrue(played[-1].startswith("OFFLINE "))
+        self.assertEqual(" ".join(played).replace("OFFLINE ", ""), voice.clean(text))  # nothing lost, nothing said twice
+        for _ in range(100):
+            if not any(map(os.path.exists, recorded)):
+                break
+            time.sleep(0.02)
+        self.assertFalse(any(map(os.path.exists, recorded)))
 
     def test_shortcut(self):
         self.assertEqual(listen_box.parse_shortcut("Ctrl+Alt+D"), (3, 0x44))

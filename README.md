@@ -23,7 +23,7 @@
 - **Files, pictures and models in the ask bar.** Press **+** to add photos, PDFs, Word, Excel, PowerPoint and text files, a Drive link or a picture of your screen. Search Google, create an image, and choose how hard the AI thinks.
 - **Your chats are saved and easy to manage.** The sidebar lists every chat. Open an old one to continue it, or search, rename, pin and delete.
 - **It talks with you.** Ask everyday questions or just chat. It answers aloud, remembers the conversation, and shows when it is listening, thinking or speaking.
-- **You name it.** Call it Nova, Jarvis or anything else, then wake it with "Hey Nova".
+- **You name it.** Call it Nova, Dudo or anything else, then say "Hey Dudo" from across the room. It answers "Yes boss?" and listens, even with its window closed.
 - **It works over any app.** Say its name or press a shortcut, and a small box opens at the top of the screen, ready to do what you say or type it for you.
 - **It does several things from one sentence.** "Open Chrome, set the volume to 20 and note that I need milk."
 - **It asks first.** WhatsApp messages and calls, clean-up, sleep, restart and shutdown all wait for your yes.
@@ -75,10 +75,16 @@ While developing, `python run.py` starts the same app with its messages in the t
 
 It opens over whatever you are using, and your cursor stays where it was. Open it in any of these ways:
 
-- **Say the name:** "Hey Nova", or just "Nova". You can add the command in the same breath: "Nova, open YouTube".
+- **Say "Hey" and the name:** "Hey Nova". It answers and listens. You can add the command in the same breath: "Hey Nova, open YouTube".
 - **Press the shortcut:** <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>D</kbd>. If another app already uses it, the assistant picks a free one. Choose your own under **Profile > Assistant** in Settings.
 
-It closes by itself when you stop talking. Press the shortcut again, or ✕, to close it sooner.
+Say "good night" or "bye" and it replies, then stops listening until you call it again. It also closes by itself when you stop talking. Press the shortcut again, or ✕, to close it sooner.
+
+### Always ready
+
+Closing the window does not stop the assistant. It keeps listening for its name, with an icon by the clock. Click the icon to open the window, or right-click it to pause listening, start with Windows, or quit.
+
+The name is recognised on your laptop, using about 1% of the processor. The first start downloads the detector (33 MB). Phrases that sound like the name can wake it now and then.
 
 **Voice typing** writes your words into the app you are in. Press the keyboard button in the box or say "start typing":
 
@@ -168,6 +174,7 @@ The permission check is ordinary Python code around each tool, not an instructio
 | Window and Python bridge | Eel, Microsoft Edge |
 | Interface | HTML, CSS, jQuery, Bootstrap, a WebGL shader for the orb |
 | Listening | Edge speech recognition, Google through SpeechRecognition, or Groq Whisper |
+| Wake word | [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx), on the laptop |
 | Speaking | edge-tts, Windows offline voice, or Kokoro |
 | AI | Google Gen AI SDK, Ollama |
 | Storage | SQLite, on your laptop |
@@ -186,12 +193,11 @@ Everything is optional. [.env.example](.env.example) has the full list with link
 | `OLLAMA_MODEL` | `qwen2.5:3b` | Local model; it must support tools |
 | `OLLAMA_VISION_MODEL` | none | Local model that can look at your screen |
 | `HEYDUDE_VOICE` | `en-IN-PrabhatNeural` | The voice until you choose one in Settings: any edge-tts voice, or `offline` to keep speech output on your laptop |
-| `ENABLE_HOTWORD` | `true` | Listen for "Hey" and the name |
+| `ENABLE_HOTWORD` | `true` | Listen for "Hey" and the name. To pause it for a while, use the icon by the clock |
 | `ENABLE_SYSTEM_MONITOR` | `true` | Alerts for high RAM or CPU and low battery |
 | `SKIP_FACE_AUTH` | `true` | Set to `false` to require the face login |
 | `GROQ_API_KEY` | none | Speech recognition with Groq Whisper |
 | `TTS_PROVIDER`, `DEEPINFRA_API_KEY`, `KOKORO_VOICE` | none | Paid Kokoro voice from DeepInfra |
-| `PICOVOICE_ACCESS_KEY`, `WAKE_WORD_PPN_PATH` | none | Offline wake word. Says "Jarvis" unless you train your own; also needs `pip install pvporcupine pvrecorder` |
 
 ### Face login
 
@@ -211,7 +217,7 @@ There is no server or account for this app. Your chats are saved in `%LOCALAPPDA
 | When | What leaves your laptop | Where it goes |
 |---|---|---|
 | You talk or use voice typing | Your voice | The Edge or Google speech service, or Groq if you add its key |
-| The wake word is on | Short clips of sound near the microphone | Google. Turn it off with `ENABLE_HOTWORD=false`, or use the offline wake word |
+| The wake word is on | Nothing, until it hears its name. A command said in the same breath is then sent to be written down | Google, or Groq if you add its key. If the detector on your laptop cannot start, clips of sound near the microphone go to Google instead |
 | It talks | The reply text | Microsoft, or DeepInfra for Kokoro. Nothing with the Windows voice |
 | You ask Gemini something | Your request, the earlier messages of that chat, your name from Settings, saved memories, results of the actions it takes, files you add, and any screen or copied text you ask about | Google. Nothing with a **Qwen** model in the model picker or `AI_PROVIDER=ollama` |
 | You use Search Google, or add a Drive link | The search, or the link | Google |
@@ -225,7 +231,7 @@ The app only answers its own window, so other websites open on your laptop canno
 ├── install.py               Adds the desktop icon, or removes it
 ├── run.py                   Start here: face login, then the app
 ├── main.py                  Opens the window and starts background work
-├── hotword_detection.py     Wake word
+├── hotword_detection.py     Online wake word, if the one on the laptop cannot start
 ├── Backend/
 │   ├── agent.py             Understands requests, runs steps, asks permission
 │   ├── tools.py             The 32 things it can do
@@ -241,7 +247,9 @@ The app only answers its own window, so other websites open on your laptop canno
 │   ├── voice.py             Speaking
 │   ├── store.py             Memories, notes, reminders, the assistant's name
 │   ├── monitor.py           RAM, CPU and battery alerts, clean-up
-│   ├── wake_word.py         Optional offline wake word
+│   ├── sounds.py            How a name may sound, in any accent
+│   ├── tray.py              The icon by the clock
+│   ├── wake_word.py         Hears "Hey" and the name on this laptop
 │   └── auth/                Face login
 ├── Frontend/
 │   ├── index.html
@@ -280,6 +288,7 @@ Add `confirm=` to make it ask first. Issues and pull requests are welcome: [CONT
 |---|---|
 | "My AI brain is offline" | Read the reason it gives. Usually the Gemini key is missing or needs billing, or Ollama is not running |
 | It does not hear you | Allow the microphone in Windows Settings > Privacy & security > Microphone, and check your internet |
+| It misses "Hey" and its name | In Settings > Profile > Assistant, press **Teach it my voice** and say the name three times. Longer names work better than very short ones |
 | The face login refuses you | Retrain in the light you normally use, or set `SKIP_FACE_AUTH=true` |
 | WhatsApp does not open | Install WhatsApp Desktop and sign in |
 | The window does not open | Open `http://localhost:8006` in Edge. If that fails, read `HeyDude.log` in `%LOCALAPPDATA%\HeyDude` |

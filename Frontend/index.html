@@ -420,6 +420,14 @@
                           <button type="button" id="ReplayWelcome" class="ghost-btn">Replay welcome</button>
                           <button type="button" id="SaveAssistantName" class="primary-btn">SAVE</button>
                         </div>
+                        <div id="WakeSettings" hidden>
+                          <p class="muted mt-3">If it misses you, say its name three times and it learns your voice. This stays on your laptop.</p>
+                          <button type="button" id="TeachWake" class="ghost-btn">Teach it my voice</button>
+                          <p class="muted mt-2" id="TeachResult" role="status"></p>
+                        </div>
+                        <label class="d-block mt-3" id="AutostartRow" hidden>
+                          <input type="checkbox" id="Autostart" class="me-2" />Start in the background with Windows
+                        </label>
                         <p class="muted mt-3">Shortcut that opens the listening box over any app. Click the field and press the keys.</p>
                         <input type="text" class="jarvis-input mb-2" id="InputShortcut" readonly aria-label="Shortcut for the listening box" />
                         <p class="muted" id="ShortcutResult" role="status"></p>
