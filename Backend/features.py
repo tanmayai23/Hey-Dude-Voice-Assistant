@@ -1,7 +1,7 @@
 import os
 
 import eel
-from playsound import playsound
+from playsound3 import playsound
 
 
 @eel.expose

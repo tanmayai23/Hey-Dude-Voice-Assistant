@@ -11,7 +11,7 @@ SpeechRecognition>=3.19.0
 PyAudio
 audioop-lts; python_version >= "3.13"
 standard-aifc; python_version >= "3.13"
-playsound==1.3.0
+playsound3==3.3.2
 
 # Face login
 opencv-contrib-python
