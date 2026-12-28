@@ -209,7 +209,7 @@ def instant(query):
 # ---------- 2. The AI agent ----------
 
 _engine = None
-_engine_private = False  # whether _engine was picked under the Private choice
+_engine_local = None  # the local model _engine was picked for, or None if any engine may answer
 _go_back_at = 0.0  # when to try Gemini again after the local AI had to step in
 _engine_error = ""
 _retry_at = 0.0
@@ -227,7 +227,9 @@ MODELS = [("auto", "Auto", "Adapts to your question"),
           ("fast", "Everyday help", "Gemini 3.5 Flash Lite, fastest"),
           ("deep", "Deeper analysis", "Gemini 3.6 Flash, thinks first"),
           ("code", "Code and complex work", "Gemini 3.6 Flash, thinks longest"),
-          ("private", "Private", "Runs on this laptop, slower")]
+          ("private", "Qwen 2.5 3B", "Private: runs on this laptop"),
+          ("qwen3.5", "Qwen 3.5 2B", "Private, and can read pictures")]
+LOCAL = {"private": None, "qwen3.5": "qwen3.5:2b"}  # choices that never use Gemini; None is OLLAMA_MODEL
 DO_IT = re.compile(r"(?:open|launch|start|close|play|set|turn|send|remind|find|search|show|take|download)\b", re.I)
 CODE = re.compile(r"```|\b(?:code|coding|program|function|script|python|java|javascript|html|css|sql|regex|debug|algorithm)\b", re.I)
 DEEP = re.compile(r"\b(?:detail(?:s|ed)?|analy[sz]e|analysis|compare|comparison|pros and cons|step by step|essay|summar(?:y|i[sz]e)"
@@ -236,7 +238,7 @@ DEEP = re.compile(r"\b(?:detail(?:s|ed)?|analy[sz]e|analysis|compare|comparison|
 
 def _locked(model):
     """Why a model cannot be used on this laptop, or ""."""
-    if model in ("auto", "private"):
+    if model == "auto" or model in LOCAL:
         return ""
     if not os.getenv("GEMINI_API_KEY"):
         return "Needs a Gemini key"
@@ -250,7 +252,9 @@ def chosen_model():
 
 @eel.expose
 def get_models():
-    return {"chosen": chosen_model(), "models": [{"id": i, "title": title, "note": _locked(i) or note, "locked": bool(_locked(i))}
+    own = os.getenv("OLLAMA_MODEL")  # someone's own choice of local model goes by its own name
+    return {"chosen": chosen_model(), "models": [{"id": i, "title": own if own and i == "private" else title,
+                                                  "note": _locked(i) or note, "locked": bool(_locked(i))}
                                                  for i, title, note in MODELS]}
 
 
@@ -266,22 +270,23 @@ def level_for(query, by_voice=False):
     chosen = chosen_model()
     if chosen in brain.LEVELS:
         return chosen
-    if chosen == "private" or DO_IT.match(query) or by_voice:
+    if chosen in LOCAL or DO_IT.match(query) or by_voice:
         return "fast"
     return "code" if CODE.search(query) else "deep" if DEEP.search(query) or len(query) > 400 else "fast"
 
 
 def _engines():
     """The engines to try: the one in use, or all that fit the chosen model."""
-    global _engine, _engine_private, _retry_at
-    private = chosen_model() == "private"
-    if private != _engine_private:
-        _engine, _engine_private, _retry_at = None, private, 0.0
-    elif _engine and _engine.name == "Ollama" and not private and time.time() > _go_back_at:
+    global _engine, _engine_local, _retry_at
+    chosen = chosen_model()
+    local = chosen if chosen in LOCAL else None
+    if local != _engine_local:
+        _engine, _engine_local, _retry_at = None, local, 0.0
+    elif _engine and _engine.name == "Ollama" and not local and time.time() > _go_back_at:
         _engine = None
     if _engine:
         return [_engine]
-    return [brain.OllamaBrain(tools.schemas())] if private else brain.candidates(tools.schemas())
+    return [brain.OllamaBrain(tools.schemas(), LOCAL[local])] if local else brain.candidates(tools.schemas())
 
 
 def ask_ai(query, by_voice, chat=None, attached=(), task=False, made=None):
@@ -318,6 +323,8 @@ def ask_ai(query, by_voice, chat=None, attached=(), task=False, made=None):
             engine.chat = chat
             if not attached:  # a reopened chat: hand over its files again, as they are not in the saved text
                 shared = files.chosen(chats.files_of(chat, "user")[-files.MAX_FILES:])
+                if engine.name == "Ollama":
+                    shared = [f for f in shared if engine.reads(f)]  # it can still talk about the rest
                 shared = [] if files.too_big(shared) else shared
         try:
             reply = engine.start(message, shared) if shared else engine.start(message)

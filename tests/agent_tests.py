@@ -2,6 +2,7 @@
 
 Run from the project folder:  python -m unittest tests.agent_tests
 """
+import base64
 import io
 import os
 import tempfile
@@ -600,6 +601,54 @@ class ComposerTests(ChatSetup):
             root = brain.ET.fromstring(drawing)
             self.assertEqual((extension, root.tag, root.get("width"), root.get("height")),
                              (".svg", "{http://www.w3.org/2000/svg}svg", "1024", "1024"))
+
+    def draw_with(self, **models):
+        """Draw with stand-ins for the two models: each a delay in seconds and a drawing or an error."""
+        with mock.patch.dict(os.environ, {"GEMINI_API_KEY": "x"}):
+            engine = brain.GeminiBrain([])
+        engine.image_off = True
+
+        def generate(model, contents, config):
+            delay, result = models["quick" if model == brain.DRAW_MODELS[1] else "better"]
+            time.sleep(delay)
+            if isinstance(result, Exception):
+                raise result
+            return mock.Mock(text=f"<svg><title>{result}</title></svg>")
+        engine.client = mock.Mock(models=mock.Mock(generate_content=generate))
+        with mock.patch.object(brain, "DRAW_WAIT", 0.4):
+            return engine.draw("a cat")[0].decode()
+
+    def test_the_better_drawing_wins_if_it_is_in_time(self):
+        busy = Exception("busy")
+        busy.code = 503
+        self.assertIn("good", self.draw_with(better=(0.2, "good"), quick=(0, "fast")))
+        self.assertIn("fast", self.draw_with(better=(2, "good"), quick=(0, "fast")))
+        self.assertIn("fast", self.draw_with(better=(0, busy), quick=(0.1, "fast")))
+        self.assertIn("good", self.draw_with(better=(0.6, "good"), quick=(0, busy)))
+        with self.assertRaisesRegex(brain.CannotDo, "very busy"):
+            self.draw_with(better=(0, busy), quick=(0, busy))
+
+    def test_stop_ends_a_drawing(self):
+        with mock.patch.object(brain.GeminiBrain, "cancelled", staticmethod(lambda: True)):
+            with self.assertRaisesRegex(brain.CannotDo, "Stopped"):
+                self.draw_with(better=(1, "good"), quick=(1, "fast"))
+
+    def test_qwen_that_sees_gets_pictures_and_stays_local(self):
+        photo = io.BytesIO()
+        Image.new("RGB", (2000, 1000)).save(photo, "PNG")
+        picture = files.add("p.png", photo.getvalue())
+        agent.set_model("qwen3.5")
+        self.addCleanup(agent.set_model, "auto")
+        with mock.patch.object(brain, "candidates", side_effect=AssertionError("must not be asked")):
+            with mock.patch.object(brain.OllamaBrain, "_chat", return_value={"content": "A photo."}) as local:
+                agent.handle("what is this", False, {"files": [picture]})
+                model, messages = local.call_args[0][:2]
+                sent = next(m for m in messages if m["role"] == "user")["images"]
+                self.assertEqual((model, len(sent)), ("qwen3.5:2b", 1))
+                self.assertEqual(Image.open(io.BytesIO(base64.b64decode(sent[0]))).size, (512, 256))
+                agent.set_model("private")  # the other local model takes over the chat
+                agent.handle("tell me something nice")
+                self.assertEqual(local.call_args[0][0], "qwen2.5:3b")
 
     def test_task_mode_shows_steps_and_allows_more_of_them(self):
         with mock.patch.object(agent, "ui") as ui:

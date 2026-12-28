@@ -40,6 +40,12 @@ SYSTEM = """You are a quick, witty and dependable personal assistant running on 
 GEMINI_MODELS = ("gemini-3.5-flash-lite", "gemini-3.6-flash")  # fastest first; the next one steps in when one is busy
 DEEP_MODELS = ("gemini-3.6-flash", "gemini-3.5-flash", "gemini-3.8-flash", "gemini-3.5-flash-lite")  # best free one first
 IMAGE_MODEL = "gemini-3.1-flash-lite-image"  # needs a key with billing
+DRAW_MODELS = ("gemini-3.5-flash", "gemini-3.5-flash-lite")  # both draw at once: the better one, and the quick one
+DRAW_WAIT = 12  # seconds the better drawing gets before the quick one is used
+DRAW = ("Draw this as one polished SVG illustration with viewBox=\"0 0 1024 1024\": a full background, a large main subject with "
+        "every part properly joined and what it holds or does clearly visible, gradients and shading. Be economical: at most 90 "
+        "shapes, whole numbers, reuse gradients, no comments. No scripts, links or outside images. Reply with the SVG only.")
+SEEING = ("qwen3.5", "qwen3-vl")  # local models that read pictures and also use tools
 LEVELS = {"fast": None, "deep": "medium", "code": "high"}  # how long Gemini thinks before it answers
 MAX_TURNS = 12  # user turns kept in the conversation
 
@@ -65,6 +71,17 @@ def sized(svg):
     if not re.search(r"\sxmlns\s*=", fixed):
         fixed = fixed.replace("<svg", '<svg xmlns="http://www.w3.org/2000/svg"', 1)
     return fixed.replace("<svg", '<svg width="1024" height="1024"', 1) + svg[len(tag):]
+
+
+def small(jpeg, side=512):
+    """A picture in base64, shrunk so a laptop without a graphics card can look at it in reasonable time."""
+    import base64
+    import io
+    from PIL import Image
+    picture, out = Image.open(io.BytesIO(jpeg)).convert("RGB"), io.BytesIO()
+    picture.thumbnail((side, side))
+    picture.save(out, "JPEG", quality=88)
+    return base64.b64encode(out.getvalue()).decode()
 
 
 class GeminiBrain:
@@ -150,18 +167,23 @@ class GeminiBrain:
         except CannotDo:
             raise
         except Exception as e:
-            print(f"❌ Gemini error: {e}")
-            code = getattr(e, "code", None)
-            if code in (401, 403):
-                self.refused = True  # another model will not help
-                raise AIUnavailable("Gemini refused the API key. The key's project may need billing turned on.") from e
-            if code == 429:
-                raise AIUnavailable("The Gemini usage limit has been reached.") from e
-            if code == 404:
-                raise AIUnavailable(f"The Gemini model {self.model} is not available.") from e
-            if code in (500, 503):
-                raise AIUnavailable("Gemini is very busy right now. Please try again in a moment.") from e
-            raise AIUnavailable("I could not reach Gemini. Check your internet.") from e
+            self.refused = getattr(e, "code", None) in (401, 403)  # another model will not help
+            raise self._problem(e, self.model) from e
+
+    @staticmethod
+    def _problem(e, model):
+        """What to tell the user about an error from Gemini."""
+        print(f"❌ Gemini error ({model}): {e}")
+        code = getattr(e, "code", None)
+        if code in (401, 403):
+            return AIUnavailable("Gemini refused the API key. The key's project may need billing turned on.")
+        if code == 429:
+            return AIUnavailable("The Gemini usage limit has been reached.")
+        if code == 404:
+            return AIUnavailable(f"The Gemini model {model} is not available.")
+        if code in (500, 503):
+            return AIUnavailable("Gemini is very busy right now. Please try again in a moment.")
+        return AIUnavailable("I could not reach Gemini. Check your internet.")
 
     def _step(self):
         response = self._generate([c for turn in self.turns for c in turn], self.configs[self.level])
@@ -209,10 +231,9 @@ class GeminiBrain:
             response = self._ask(query, types.GenerateContentConfig(
                 tools=[types.Tool(google_search=types.GoogleSearch())]))
         except AIUnavailable:
-            self.search_off = True  # not part of the free plan; do not wait for it again
+            GeminiBrain.search_off = True  # not part of the free plan; do not wait for it again
             raise
         return response.text or "No results."
-
 
     def draw(self, prompt):
         """A picture as (bytes, extension). Without an image model on the key, Gemini draws one as SVG."""
@@ -226,19 +247,38 @@ class GeminiBrain:
                 raise
             except Exception as e:
                 print(f"🎨 Drawing it as SVG instead: {e}")
-                self.image_off = getattr(e, "code", None) in (403, 404, 429)
-        self.level = "deep"
-        text = self._generate("Draw this as one detailed, polished SVG illustration with viewBox=\"0 0 1024 1024\", a full "
-                              "background, gradients and shading. No scripts, links or outside images. Reply with the SVG only."
-                              f"\n\n{prompt}", self.types.GenerateContentConfig(
-                                  thinking_config=self.types.ThinkingConfig(thinking_level="low"),
-                                  http_options=self.configs["deep"].http_options)).text or ""
-        found = re.search(r"<svg.*</svg>", text, re.S)
-        try:
-            ET.fromstring(found[0])
-        except (TypeError, ET.ParseError) as e:
-            raise CannotDo("That drawing did not work out. Please try again.") from e
-        return sized(found[0]).encode(), ".svg"
+                GeminiBrain.image_off = getattr(e, "code", None) in (403, 404, 429)  # remembered until the app restarts
+        return self._draw_svg(prompt), ".svg"
+
+    def _draw_svg(self, prompt):
+        types, (better, quick) = self.types, DRAW_MODELS
+        config = types.GenerateContentConfig(
+            thinking_config=types.ThinkingConfig(thinking_level="minimal"),
+            http_options=types.HttpOptions(timeout=60000, retry_options=types.HttpRetryOptions(attempts=1)))
+        drawings, problems = {}, {}
+
+        def work(model):
+            try:
+                text = self.client.models.generate_content(model=model, contents=f"{DRAW}\n\n{prompt}", config=config).text or ""
+                found = re.search(r"<svg.*</svg>", text, re.S)
+                ET.fromstring(found[0])
+                drawings[model] = sized(found[0]).encode()
+            except (TypeError, ET.ParseError):
+                problems[model] = CannotDo("That drawing did not work out. Please try again.")
+            except Exception as e:
+                problems[model] = self._problem(e, model)
+        for model in DRAW_MODELS:
+            threading.Thread(target=work, args=(model,), daemon=True).start()
+        started = time.time()
+        while len(problems) < len(DRAW_MODELS):
+            if self.cancelled():
+                raise CannotDo("Stopped.")
+            if better in drawings:
+                return drawings[better]
+            if quick in drawings and (better in problems or time.time() - started > DRAW_WAIT):
+                return drawings[quick]
+            time.sleep(0.05)
+        raise CannotDo(str(problems[quick])) from problems[quick]
 
 
 class OllamaBrain:
@@ -247,10 +287,10 @@ class OllamaBrain:
     chat = None
     cancelled = staticmethod(lambda: False)  # the agent replaces this so Stop works mid-answer
 
-    def __init__(self, tools):
+    def __init__(self, tools, model=None):
         self.url = (os.getenv("OLLAMA_URL") or "http://localhost:11434").rstrip("/")
-        self.model = os.getenv("OLLAMA_MODEL") or "qwen2.5:3b"
-        self.vision_model = os.getenv("OLLAMA_VISION_MODEL")
+        self.model = model or os.getenv("OLLAMA_MODEL") or "qwen2.5:3b"
+        self.vision_model = os.getenv("OLLAMA_VISION_MODEL") or (self.model if self.model.startswith(SEEING) else None)
         self.tools, self.previous_tools = [], []
         self.turns = []
 
@@ -295,7 +335,7 @@ class OllamaBrain:
 
     def _chat(self, model, messages, tools=None, max_tokens=1200):
         self.ensure_running()
-        body = {"model": model, "messages": messages, "stream": True, "keep_alive": "10m",
+        body = {"model": model, "messages": messages, "stream": True, "keep_alive": "10m", "think": False,
                 "options": {"num_ctx": 8192, "temperature": 0.2, "num_predict": max_tokens}}
         if tools:
             body["tools"] = tools
@@ -337,10 +377,15 @@ class OllamaBrain:
             calls.append({"id": call.get("id"), "name": call["function"]["name"], "args": args})
         return Reply(message.get("content", "").split("</think>")[-1], calls)
 
+    def reads(self, file):
+        return file["kind"] == "text" or file["kind"] == "image" and self.model.startswith(SEEING)
+
     def start(self, text, files=()):
         from Backend import files as stored, tools
-        if any(f["kind"] != "text" for f in files):
-            raise CannotDo("The AI on this laptop reads text, Word, Excel and PowerPoint files. Pictures and PDFs need Gemini.")
+        if not all(self.reads(f) for f in files):
+            raise CannotDo("This AI on your laptop reads pictures, text, Word, Excel and PowerPoint files. PDFs need Gemini."
+                           if self.model.startswith(SEEING) else
+                           "This AI on your laptop reads text, Word, Excel and PowerPoint files. Pictures need Qwen 3.5 or Gemini, and PDFs need Gemini.")
         # The context line added by the agent does not count. With a file at hand, tools only send it looking for one.
         now = [] if files else tools.relevant(text.split("]\n", 1)[-1])
         # Include the last turn's tools too, for follow-ups such as "make it louder"
@@ -348,11 +393,13 @@ class OllamaBrain:
                       for t in now + [t for t in self.previous_tools if t not in now and not files]]
         self.previous_tools = now
         self.turns = self.turns[-(MAX_TURNS // 2 - 1):]  # small context window
+        pictures = [small(stored.read(f["id"])) for f in files if f["kind"] != "text"]
+        files = [f for f in files if f["kind"] == "text"]
         for file in files:  # shortened to fit this model's small memory
             content = stored.read(file["id"]).decode("utf-8")
             left_out = "\n[The rest did not fit.]" if len(content) > 12000 // len(files) else ""
             text += f"\n\n[File: {file['name']}]\n{content[:12000 // len(files)]}{left_out}"
-        self.turns.append([{"role": "user", "content": text}])
+        self.turns.append([{"role": "user", "content": text} | ({"images": pictures} if pictures else {})])
         return self._step()
 
     def tool_results(self, results):
@@ -364,14 +411,13 @@ class OllamaBrain:
         self.turns = self.turns[:-1]
 
     def see(self, question, jpeg):
-        import base64
         if not self.vision_model:
             raise AIUnavailable("Seeing the screen needs Gemini, or a local vision model set as OLLAMA_VISION_MODEL.")
         return self._chat(self.vision_model, [
-            {"role": "user", "content": question, "images": [base64.b64encode(jpeg).decode()]}])["content"]
+            {"role": "user", "content": question, "images": [small(jpeg)]}])["content"]
 
     def draw(self, prompt):
-        raise CannotDo("Creating images needs Gemini. The AI on this laptop only writes text.")
+        raise CannotDo("Creating images needs Gemini. Choose Auto in the model picker, then ask again.")
 
     def search(self, query):
         raise AIUnavailable("Live web search needs Gemini. I can open a Google search in the browser instead.")

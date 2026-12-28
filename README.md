@@ -34,7 +34,7 @@
 |:---:|:---:|
 | ![Hello friend screen with floating task cards](docs/hello.webp) | ![Main screen with saved chats in the sidebar, the glowing orb and the ask bar](docs/home.webp) |
 | **Files and tools** | **Choosing the AI** |
-| ![The plus menu with uploads, Google search and image creation](docs/menu.webp) | ![The model picker, from Auto to Private](docs/models.webp) |
+| ![The plus menu with uploads, Google search and image creation](docs/menu.webp) | ![The model picker, from Auto to Qwen](docs/models.webp) |
 | **Creating an image** | **Asking permission** |
 | ![A robot drinking chai at sunset, drawn by Gemini on a free key](docs/picture.webp) | ![A yes or no question before shutting down the laptop](docs/permission.webp) |
 
@@ -100,7 +100,7 @@ Questions and multi-step requests need one of these. Set it in `.env`:
 | **Runs** | In Google's cloud | On your laptop |
 | **Setup** | Put a [Gemini API key](https://aistudio.google.com/apikey) in `GEMINI_API_KEY` | Install [Ollama](https://ollama.com), then `ollama pull qwen2.5:3b` |
 | **Speed** | Depends on your internet | About 6 seconds for a chat and 15 for an action on our test laptop, without a graphics card |
-| **Reads your screen** | Yes | Only with a vision model in `OLLAMA_VISION_MODEL` |
+| **Reads your screen** | Yes | With Qwen 3.5, or a vision model in `OLLAMA_VISION_MODEL` |
 | **Live web search** | Yes, with billing on. Otherwise it looks through news headlines | News headlines |
 
 With `AI_PROVIDER=auto`, it tries Gemini first and then Ollama. If Gemini refuses your key, its Google Cloud project may need billing turned on.
@@ -130,11 +130,12 @@ Add your own app shortcuts, websites and contacts with the Settings button at th
 | **Everyday help** | Gemini 3.5 Flash Lite |
 | **Deeper analysis** | Gemini 3.6 Flash, thinks before it answers |
 | **Code and complex work** | Gemini 3.6 Flash, thinks the longest |
-| **Private** | The Ollama model on your laptop. It reads text and Office files, not pictures or PDFs |
+| **Qwen 2.5 3B** | Private: runs on your laptop. It reads text and Office files, not pictures or PDFs |
+| **Qwen 3.5 2B** | Private: runs on your laptop, and reads pictures too. Get it with `ollama pull qwen3.5:2b` |
 
 If a Gemini model is busy, another one steps in. **Task** mode is for jobs with several steps: it allows more of them and shows each one.
 
-**Create image** uses `gemini-3.1-flash-lite-image` if billing is on for your key, and Google charges for that. On a free key, Gemini draws an illustration as SVG instead. **Search Google** answers in the chat if your key includes live search, and otherwise opens the results in your browser. **Add from Drive** works for files shared with "Anyone with the link".
+**Create image** uses `gemini-3.1-flash-lite-image` if billing is on for your key, and Google charges for that. On a free key, two Gemini models draw an illustration as SVG at the same time: you get the better one if it is ready within 12 seconds, and otherwise the quick one. **Search Google** answers in the chat if your key includes live search, and otherwise opens the results in your browser. **Add from Drive** works for files shared with "Anyone with the link".
 
 You can add 5 files at a time, up to 20 MB each and 14 MB for a PDF.
 
@@ -180,7 +181,7 @@ Everything is optional. [.env.example](.env.example) has the full list with link
 | `AI_PROVIDER` | `auto` | `auto`, `gemini` or `ollama` |
 | `GEMINI_API_KEY` | none | Turns on Gemini |
 | `GEMINI_MODEL` | `gemini-3.5-flash-lite` | Which Gemini model to try first. If it is busy, another one steps in |
-| `GEMINI_DEEP_MODEL` | `gemini-3.6-flash` | Model for Deeper analysis, code and drawings |
+| `GEMINI_DEEP_MODEL` | `gemini-3.6-flash` | Model for Deeper analysis and code |
 | `OLLAMA_MODEL` | `qwen2.5:3b` | Local model; it must support tools |
 | `OLLAMA_VISION_MODEL` | none | Local model that can look at your screen |
 | `HEYDUDE_VOICE` | `en-IN-PrabhatNeural` | The voice until you choose one in Settings: any edge-tts voice, or `offline` to keep speech output on your laptop |
@@ -211,7 +212,7 @@ There is no server or account for this app. Your chats are saved in `%LOCALAPPDA
 | You talk or use voice typing | Your voice | The Edge or Google speech service, or Groq if you add its key |
 | The wake word is on | Short clips of sound near the microphone | Google. Turn it off with `ENABLE_HOTWORD=false`, or use the offline wake word |
 | It talks | The reply text | Microsoft, or DeepInfra for Kokoro. Nothing with the Windows voice |
-| You ask Gemini something | Your request, the earlier messages of that chat, your name from Settings, saved memories, results of the actions it takes, files you add, and any screen or copied text you ask about | Google. Nothing with **Private** in the model picker or `AI_PROVIDER=ollama` |
+| You ask Gemini something | Your request, the earlier messages of that chat, your name from Settings, saved memories, results of the actions it takes, files you add, and any screen or copied text you ask about | Google. Nothing with a **Qwen** model in the model picker or `AI_PROVIDER=ollama` |
 | You use Search Google, or add a Drive link | The search, or the link | Google |
 | You ask for weather, news or recent facts | The city or topic | Open-Meteo, Google News |
 
