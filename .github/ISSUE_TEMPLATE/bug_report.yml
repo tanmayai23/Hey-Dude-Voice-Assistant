@@ -1,0 +1,35 @@
+name: Something is broken
+description: Tell us what went wrong
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Found a security problem? Please [report it privately](https://github.com/tanmayai23/Hey-Dude-Voice-Assistant/security/advisories/new) instead.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you said or typed, what you expected, and what it did.
+    validations:
+      required: true
+  - type: dropdown
+    id: ai
+    attributes:
+      label: Which AI was chosen?
+      options: [Auto, Everyday help, Deeper analysis, Code and complex work, Qwen 2.5 3B, Qwen 3.5 2B, None or not sure]
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Windows and Python versions
+      placeholder: Windows 11, Python 3.13
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: The last lines of `%LOCALAPPDATA%\HeyDude\HeyDude.log`. It can contain things you said, so remove anything private first.
+      render: text

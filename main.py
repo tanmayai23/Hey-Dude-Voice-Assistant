@@ -1,4 +1,5 @@
 import os
+import bottle
 import eel
 import threading
 import warnings
@@ -9,7 +10,7 @@ warnings.filterwarnings("ignore", category=UserWarning, module="eel")
 
 from Backend.features import *
 from Backend.command import *
-from Backend import agent, desktop, files, listen_box, monitor, wake_word
+from Backend import agent, desktop, files, guard, listen_box, monitor, wake_word
   
 # we do this beacuse we have to do multithreading
 def start():
@@ -66,12 +67,6 @@ def start():
         }
 
     @eel.expose
-    def close_app():
-        """Function to close the application"""
-        stop_assistant()
-        os._exit(0)  # sys.exit() would only end this one request
-
-    @eel.expose
     def get_system_stats():
         """Live numbers for the bar at the bottom of the window."""
         return {**monitor.stats(), "ai": agent.engine_label()}
@@ -87,44 +82,10 @@ def start():
         stop_assistant()
         agent.new_conversation()
 
-    @eel.expose
-    def play_sound(sound_file):
-        """Function to play sound files"""
-        try:
-            # Import playsound here to avoid startup errors
-            from playsound import playsound
-            
-            # Play sound in a separate thread to avoid blocking
-            def play_in_thread():
-                playsound(sound_file)
-            
-            thread = threading.Thread(target=play_in_thread)
-            thread.daemon = True
-            thread.start()
-            return {"status": "success", "message": f"Playing {sound_file}"}
-        except ImportError:
-            return {"status": "error", "message": "Playsound library not found. Install with: pip install playsound==1.2.2"}
-        except Exception as e:
-            return {"status": "error", "message": str(e)}
-
-
-    # Debug helper: send a test recognition result from Python to the frontend
-    @eel.expose
-    def debug_send_test(text="Hello from backend (debug)"):
-        """Send a test message to the frontend's receiveRecognitionResult handler.
-
-        Returns a status dict so the frontend can confirm the RPC succeeded.
-        """
-        try:
-            # Call the JS function exposed as receiveRecognitionResult
-            eel.receiveRecognitionResult(text)()
-            return {"status": "ok", "sent": text}
-        except Exception as e:
-            return {"status": "error", "error": str(e)}
-
     # Start the Eel server and open browser automatically in Edge app mode
     desktop.open_window()
-    eel.start('index.html', mode=None, host='localhost', port=8006, block=True)
+    eel.start('index.html', mode=None, host='localhost', port=8006, block=True,
+              app=guard.protect(bottle.default_app()))
 
 
 

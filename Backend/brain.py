@@ -87,6 +87,7 @@ def small(jpeg, side=512):
 class GeminiBrain:
     name = "Gemini"
     chat = None  # the saved chat its conversation belongs to
+    untrusted = False  # True once it holds text from the web, the screen or a file
     level = "fast"  # one of LEVELS; the agent sets it for each question
     search_off = image_off = False
     cancelled = staticmethod(lambda: False)  # the agent replaces this so Stop works mid-answer
@@ -285,6 +286,7 @@ class OllamaBrain:
     """Free, private, runs on this laptop. Needs https://ollama.com and a tool-capable model."""
     name = "Ollama"
     chat = None
+    untrusted = False
     cancelled = staticmethod(lambda: False)  # the agent replaces this so Stop works mid-answer
 
     def __init__(self, tools, model=None):

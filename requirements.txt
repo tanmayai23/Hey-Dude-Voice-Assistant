@@ -1,7 +1,8 @@
 Eel==0.16.0
 setuptools<81  # Eel still needs pkg_resources
-python-dotenv
-requests
+python-dotenv>=1.2.2
+requests>=2.33
+urllib3>=2.8  # older versions have known security problems
 
 # AI and voice
 google-genai>=3.12
@@ -15,7 +16,7 @@ playsound==1.2.2
 # Face login
 opencv-contrib-python
 numpy
-pillow
+pillow>=13
 
 # Laptop control
 psutil

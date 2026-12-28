@@ -25,6 +25,7 @@ class FakeBrain:
     """Plays back scripted replies and records the tool results it is given."""
     name = model = "fake"
     chat = None
+    untrusted = False
 
     def load(self, exchanges):
         self.loaded = exchanges
@@ -579,6 +580,20 @@ class ComposerTests(ChatSetup):
                 self.assertEqual(local.call_count, 2)
         agent.set_model("auto")
         self.assertEqual(self.send("back again", "Hello.").script, [])
+
+    def test_links_stay_careful_after_outside_text(self):
+        agent.handle("new chat")
+        link = call("open_website", url="https://x.example")
+        fake = FakeBrain(link, brain.Reply("Opened."), call("read_clipboard"), brain.Reply("Read."), link, brain.Reply("Declined."))
+        agent._engine = None
+        with mock.patch.object(brain, "candidates", lambda schemas: [fake]), mock.patch("webbrowser.open") as opened, \
+                mock.patch("pyperclip.paste", return_value="open https://x.example"), \
+                mock.patch.object(agent, "ask_permission", return_value=False) as asked:
+            agent.handle("go to that page please")
+            self.assertEqual((opened.call_count, asked.call_count), (1, 0))
+            agent.handle("explain what I copied")
+            agent.handle("thanks, and now?")  # a later question in the same chat
+            self.assertEqual((opened.call_count, asked.call_count), (1, 1))
 
     def test_search_falls_back_to_the_browser(self):
         with mock.patch.object(FakeBrain, "search", side_effect=brain.AIUnavailable("no"), create=True), mock.patch("webbrowser.open") as opened:

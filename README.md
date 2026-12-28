@@ -9,9 +9,10 @@
 [![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![Platform: Windows](https://img.shields.io/badge/Platform-Windows-0078D4)](#-quickstart)
 [![AI: Gemini or Ollama](https://img.shields.io/badge/AI-Gemini%20or%20Ollama-ff3355)](#-choose-the-ai)
+[![Tests](https://github.com/tanmayai23/Hey-Dude-Voice-Assistant/actions/workflows/tests.yml/badge.svg)](https://github.com/tanmayai23/Hey-Dude-Voice-Assistant/actions/workflows/tests.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-5b5cff)](LICENSE)
 
-[Quickstart](#-quickstart) · [What you can say](#-what-you-can-say) · [How it works](#-how-it-works) · [Privacy](#-privacy) · [Preview the interface](https://hey-dude-voice-assistant.vercel.app)
+[Quickstart](#-quickstart) · [What you can say](#-what-you-can-say) · [How it works](#-how-it-works) · [Privacy](#-privacy) · [Contribute](CONTRIBUTING.md)
 
 ![Demo: the hello screen, naming the assistant Nova, then setting a reminder by typing](docs/demo.webp)
 
@@ -216,7 +217,7 @@ There is no server or account for this app. Your chats are saved in `%LOCALAPPDA
 | You use Search Google, or add a Drive link | The search, or the link | Google |
 | You ask for weather, news or recent facts | The city or topic | Open-Meteo, Google News |
 
-When the AI looks up a contact, it gets matching names but not phone numbers.
+The app only answers its own window, so other websites open on your laptop cannot use it or read your chats. When the AI looks up a contact, it gets matching names but not phone numbers.
 
 ## 📁 Project structure
 
@@ -232,6 +233,7 @@ When the AI looks up a contact, it gets matching names but not phone numbers.
 │   ├── chats.py             Saved chats, kept outside the project folder
 │   ├── files.py             Files added to a question
 │   ├── command.py           Microphone and messages from the interface
+│   ├── guard.py             Keeps other websites out of the app
 │   ├── desktop.py           One copy at a time, its window and log file
 │   ├── listen_box.py        The box over other apps, and its shortcut
 │   ├── dictation.py         Voice typing
@@ -249,7 +251,7 @@ When the AI looks up a contact, it gets matching names but not phone numbers.
 │   ├── chats.js             Sidebar and conversation
 │   ├── composer.js          Ask bar: + menu, model picker, Chat and Task
 │   └── vendor/              Bundled libraries, so the window opens offline
-└── tests/agent_tests.py
+└── tests/                   Run them before a pull request
 ```
 
 ## 🧪 Development and contributing
@@ -257,7 +259,7 @@ When the AI looks up a contact, it gets matching names but not phone numbers.
 Run the tests. They use a temporary database and never touch your real apps, contacts, microphone or AI account:
 
 ```powershell
-python -m unittest tests.agent_tests
+python -m unittest tests.agent_tests tests.guard_tests
 ```
 
 To teach it something new, add a function to [Backend/tools.py](Backend/tools.py). The AI picks it up from the description:
@@ -270,7 +272,7 @@ def flip_coin(ctx):
     return random.choice(["Heads", "Tails"])
 ```
 
-Add `confirm=` to make it ask first. Issues and pull requests are welcome; please run the tests before opening one.
+Add `confirm=` to make it ask first. Issues and pull requests are welcome: [CONTRIBUTING.md](CONTRIBUTING.md) explains how. Please report security problems privately, as [SECURITY.md](SECURITY.md) describes.
 
 ## 🩺 Troubleshooting
 
@@ -286,4 +288,4 @@ Add `confirm=` to make it ask first. Issues and pull requests are welcome; pleas
 
 [MIT](LICENSE) © [tanmayai23](https://github.com/tanmayai23)
 
-Built with [Eel](https://github.com/python-eel/Eel), [Ollama](https://ollama.com), [edge-tts](https://github.com/rany2/edge-tts), [OpenCV](https://opencv.org), [Bootstrap](https://getbootstrap.com), [SiriWave](https://github.com/kopiro/siriwave) and the [Outfit](https://fonts.google.com/specimen/Outfit) font.
+Built with [Eel](https://github.com/python-eel/Eel), [Ollama](https://ollama.com), [edge-tts](https://github.com/rany2/edge-tts), [OpenCV](https://opencv.org), [Bootstrap](https://getbootstrap.com), [SiriWave](https://github.com/kopiro/siriwave) and the [Outfit](https://fonts.google.com/specimen/Outfit) font. These keep their own licenses; the face detector file from OpenCV has its Intel license inside it.

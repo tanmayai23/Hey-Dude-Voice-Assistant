@@ -319,8 +319,9 @@ def ask_ai(query, by_voice, chat=None, attached=(), task=False, made=None):
         if engine.name == "Ollama":
             ui("showActivity", "thinking on this laptop, may take a few seconds")
         if engine.chat != chat:  # another chat was opened, or this engine is new to it
-            engine.load(chats.exchanges(chat))
-            engine.chat = chat
+            earlier = chats.exchanges(chat)
+            engine.load(earlier)
+            engine.chat, engine.untrusted = chat, bool(earlier)  # what a saved chat has read is not known
             if not attached:  # a reopened chat: hand over its files again, as they are not in the saved text
                 shared = files.chosen(chats.files_of(chat, "user")[-files.MAX_FILES:])
                 if engine.name == "Ollama":
@@ -343,7 +344,8 @@ def ask_ai(query, by_voice, chat=None, attached=(), task=False, made=None):
 
     engine, ctx = _engine, tools.Context(_engine, _cancelled.is_set)
     ctx.task = task
-    ctx.untrusted = bool(shared)  # a file may hold instructions written by someone else
+    engine.untrusted = engine.untrusted or bool(shared)
+    ctx.untrusted = engine.untrusted  # a file may hold instructions written by someone else
     ctx.files = made if made is not None else []
     last_results = []
     try:
@@ -352,6 +354,7 @@ def ask_ai(query, by_voice, chat=None, attached=(), task=False, made=None):
                 break
             last_results = [{"id": c["id"], "name": c["name"], "result": run_tool(c["name"], c["args"], ctx, by_voice)}
                             for c in reply.calls]
+            engine.untrusted = ctx.untrusted  # it stays in the conversation, so later questions need care too
             reply = engine.tool_results(last_results)
     except brain.AIUnavailable:
         engine.drop_turn()

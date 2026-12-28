@@ -1,0 +1,17 @@
+name: Idea for a feature
+description: Suggest something it should be able to do
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What should it do?
+      description: An example of what you would say or press, and what should happen.
+    validations:
+      required: true
+  - type: checkboxes
+    id: help
+    attributes:
+      label: Would you like to build it?
+      options:
+        - label: Yes, I can work on this

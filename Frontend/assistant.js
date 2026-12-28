@@ -41,3 +41,11 @@ $(document).ready(function () {
 
   $("#stopBtn").on("click", () => eel.stop_assistant());
 });
+
+// The online fonts are switched on once the page is ready, so they never hold it up
+document.querySelector('link[media="print"]').media = "all";
+
+$(() => {
+  if (typeof eel === "undefined" || !eel.get_app_info) return;
+  eel.get_app_info()(() => $("#connectionStatus").addClass("is-online").find(".status-text").text("online"));
+});

@@ -192,18 +192,9 @@ def sweep():
 
 # ---------- For the window ----------
 
-def _from_the_app():
-    """Other websites open in a browser on this PC must not be able to add files."""
-    host = bottle.request.get_header("Host") or ""
-    return host.split(":")[0] in ("localhost", "127.0.0.1") and bottle.request.get_header("Origin") == f"http://{host}"
-
-
 @bottle.post("/upload")
 def upload():
     bottle.response.content_type = "application/json"
-    if not _from_the_app():
-        bottle.response.status = 403
-        return json.dumps({"error": "Not allowed."})
     name = bottle.request.query.getunicode("name") or "file"
     if bottle.request.content_length > MAX_UPLOAD:
         return json.dumps({"error": f"{name} is too big. The limit is 20 MB."})

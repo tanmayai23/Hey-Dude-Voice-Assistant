@@ -1,3 +1,4 @@
+import os
 import sqlite3
 
 def add_application(name, path):
@@ -36,7 +37,7 @@ def show_all_apps():
 if __name__ == "__main__":
     # Example: Add more applications here
     applications_to_add = [
-        ("Visual Studio Code", "C:\\Users\\tanma\\AppData\\Local\\Programs\\Microsoft VS Code\\Code.exe"),
+        ("Visual Studio Code", os.path.expandvars(r"%LOCALAPPDATA%\Programs\Microsoft VS Code\Code.exe")),
         ("Word", "C:\\Program Files\\Microsoft Office\\root\\Office16\\WINWORD.EXE"),
         ("Excel", "C:\\Program Files\\Microsoft Office\\root\\Office16\\EXCEL.EXE"),
         ("PowerPoint", "C:\\Program Files\\Microsoft Office\\root\\Office16\\POWERPNT.EXE")

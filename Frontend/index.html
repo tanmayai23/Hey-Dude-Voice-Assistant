@@ -16,7 +16,6 @@
       href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap"
       rel="stylesheet"
       media="print"
-      onload="this.media = 'all'"
     />
 
     <link rel="stylesheet" href="vendor/bootstrap.min.css" />
@@ -535,16 +534,5 @@
     <script src="composer.js"></script>
     <script src="controller.js"></script>
     <script src="assistant.js"></script>
-
-    <script>
-      $(function () {
-        if (typeof eel !== "undefined" && eel.get_app_info) {
-          eel.get_app_info()(function () {
-            $("#connectionStatus").addClass("is-online")
-              .find(".status-text").text("online");
-          });
-        }
-      });
-    </script>
   </body>
 </html>

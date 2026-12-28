@@ -1,0 +1,15 @@
+version: 2
+updates:
+  - package-ecosystem: pip
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      python:
+        patterns: ["*"]
+    ignore:
+      - dependency-name: setuptools # Eel needs a version below 81
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly

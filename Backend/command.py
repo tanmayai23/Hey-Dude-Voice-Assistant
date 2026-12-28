@@ -48,7 +48,6 @@ def _transcribe(recognizer, audio):
     return recognizer.recognize_google(audio, language="en-in")
 
 
-@eel.expose
 def takecommand(timeout=10, raw=False):
     """Listen on the microphone and return the recognised text, or None. Lowercase unless raw."""
     global _problem
