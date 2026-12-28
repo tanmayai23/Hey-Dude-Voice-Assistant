@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Hey Dude">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Tarang">
   <!-- A voice orb: two halves in conversation. The mark is identical when turned 180 degrees. -->
   <linearGradient id="g" gradientUnits="userSpaceOnUse" x1="8" y1="6" x2="56" y2="58">
     <stop offset="0" stop-color="#ffb04a"/><stop offset=".42" stop-color="#ff3355"/><stop offset="1" stop-color="#5b5cff"/>

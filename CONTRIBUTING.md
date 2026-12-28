@@ -1,4 +1,4 @@
-# Contributing to Hey Dude
+# Contributing to Tarang
 
 Fixes, new features, translations and better documentation are all welcome. You do not need to ask first for small changes. For a big one, open an issue so nobody builds the same thing twice.
 
@@ -7,8 +7,8 @@ Fixes, new features, translations and better documentation are all welcome. You 
 Fork the repository on GitHub, then:
 
 ```powershell
-git clone https://github.com/YOUR-NAME/Hey-Dude-Voice-Assistant.git
-cd Hey-Dude-Voice-Assistant
+git clone https://github.com/YOUR-NAME/tarang.git
+cd tarang
 python -m venv .venv
 .venv\Scripts\activate
 pip install -r requirements.txt

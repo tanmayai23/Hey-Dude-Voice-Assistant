@@ -1,15 +1,15 @@
 <div align="center">
 
-![Hey Dude, your personal assistant for Windows](docs/banner.png)
+![Tarang, your personal assistant for Windows](docs/banner.png)
 
-# Hey Dude
+# Tarang
 
 **Talk to your Windows laptop in English or Hinglish. It opens apps, sends WhatsApp messages, sets reminders, explains what is on your screen, and asks before doing anything risky.**
 
 [![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![Platform: Windows](https://img.shields.io/badge/Platform-Windows-0078D4)](#-quickstart)
 [![AI: Gemini or Ollama](https://img.shields.io/badge/AI-Gemini%20or%20Ollama-ff3355)](#-choose-the-ai)
-[![Tests](https://github.com/tanmayai23/Hey-Dude-Voice-Assistant/actions/workflows/tests.yml/badge.svg)](https://github.com/tanmayai23/Hey-Dude-Voice-Assistant/actions/workflows/tests.yml)
+[![Tests](https://github.com/tanmayai23/tarang/actions/workflows/tests.yml/badge.svg)](https://github.com/tanmayai23/tarang/actions/workflows/tests.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-5b5cff)](LICENSE)
 
 [Quickstart](#-quickstart) · [What you can say](#-what-you-can-say) · [How it works](#-how-it-works) · [Privacy](#-privacy) · [Contribute](CONTRIBUTING.md)
@@ -44,8 +44,8 @@
 You need Windows, [Python 3.11 or newer](https://www.python.org/downloads/), Microsoft Edge and a microphone. It is developed and tested on Windows 11 with Python 3.13.
 
 ```powershell
-git clone https://github.com/tanmayai23/Hey-Dude-Voice-Assistant.git
-cd Hey-Dude-Voice-Assistant
+git clone https://github.com/tanmayai23/tarang.git
+cd tarang
 python -m venv .venv
 .venv\Scripts\activate
 pip install -r requirements.txt
@@ -53,12 +53,14 @@ copy .env.example .env
 python install.py
 ```
 
-This adds a **Hey Dude** icon to your desktop and Start menu. Double-click it and the app opens in its own window. Press **Get started**, name your assistant, then tap the orb and talk, or just type.
+This adds a **Tarang** icon to your desktop and Start menu. Double-click it and the app opens in its own window. Press **Get started**, name your assistant, then tap the orb and talk, or just type.
 
 > [!TIP]
 > Try "remind me to stretch in 5 minutes" first. It works without any AI key.
 
-The icon runs the app from this folder, so keep the folder. If you move it, make a new `.venv` there and run `python install.py` again. To remove Hey Dude from Windows, use Settings > Apps > Installed apps; your data and this folder stay.
+The icon runs the app from this folder, so keep the folder. If you move it, make a new `.venv` there and run `python install.py` again. To remove Tarang from Windows, use Settings > Apps > Installed apps; your data and this folder stay.
+
+Tarang was called Hey Dude before. Its data folder and settings keep the `HeyDude` name, so nothing is lost when you update. Run `python install.py` once to replace the old icon.
 
 While developing, `python run.py` starts the same app with its messages in the terminal.
 

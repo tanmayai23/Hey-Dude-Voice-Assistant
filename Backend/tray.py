@@ -35,7 +35,7 @@ class Tray:
         window.lpfnWndProc = {WM_TRAY: self.on_mouse, c.WM_COMMAND: self.on_choice,
                               win32gui.RegisterWindowMessage("TaskbarCreated"): self.add}  # Explorer restarted
         win32gui.RegisterClass(window)
-        self.hwnd = win32gui.CreateWindow(window.lpszClassName, "Hey Dude", 0, 0, 0, 0, 0, 0, 0, window.hInstance, None)
+        self.hwnd = win32gui.CreateWindow(window.lpszClassName, "Tarang", 0, 0, 0, 0, 0, 0, 0, window.hInstance, None)
         self.icon = win32gui.LoadImage(0, ICON, c.IMAGE_ICON, 0, 0, c.LR_LOADFROMFILE | c.LR_DEFAULTSIZE)
         self.add()
 

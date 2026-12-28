@@ -221,7 +221,7 @@ class AgentTests(unittest.TestCase):
     # --- the assistant's name ---
     def test_naming(self):
         self.addCleanup(self.clear_name)
-        self.assertEqual((store.named(), store.assistant_name(), store.call_name()), (False, "Hey Dude", "dude"))
+        self.assertEqual((store.named(), store.assistant_name(), store.call_name()), (False, "Tarang", "tarang"))
         for bad in ("", "   ", "!!!", "<>", None):
             self.assertEqual(store.set_assistant_name(bad), "")
         self.assertFalse(store.named())

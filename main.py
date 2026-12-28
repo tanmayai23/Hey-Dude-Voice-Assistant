@@ -71,7 +71,7 @@ def start(window=True):
 
     # Play startup sound when application starts
     print("="*50)
-    print("🎙️  Hey Dude Voice Assistant Started")
+    print("🎙️  Tarang Started")
     print("="*50)
     try:
         def play_startup_sound():

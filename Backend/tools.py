@@ -1,4 +1,4 @@
-"""Everything Hey Dude can do on this laptop.
+"""Everything Tarang can do on this laptop.
 
 Each @tool is offered to the AI. Anything that messages people, ends the session or runs
 unknown programs has a `confirm` text: the agent must get the user's yes first. That check
@@ -310,11 +310,11 @@ def power(ctx, action):
 @tool("Save a screenshot to the Pictures folder.")
 def take_screenshot(ctx):
     from PIL import ImageGrab
-    folder = os.path.join(pictures_folder(), "Hey Dude")
+    folder = os.path.join(pictures_folder(), "Tarang")
     os.makedirs(folder, exist_ok=True)
     path = os.path.join(folder, dt.datetime.now().strftime("Screenshot %Y-%m-%d %H-%M-%S.png"))
     ImageGrab.grab().save(path)
-    return "Screenshot saved in Pictures, Hey Dude folder."
+    return "Screenshot saved in Pictures, Tarang folder."
 
 
 def pictures_folder():
@@ -602,13 +602,13 @@ def download_file(ctx, url):
 @tool("Write text into a new file and open it in Notepad.", {"text": ("string", "Text to write")})
 def write_in_notepad(ctx, text):
     from win32com.shell import shell, shellcon
-    folder = os.path.join(shell.SHGetFolderPath(0, shellcon.CSIDL_PERSONAL, None, 0), "Hey Dude")
+    folder = os.path.join(shell.SHGetFolderPath(0, shellcon.CSIDL_PERSONAL, None, 0), "Tarang")
     os.makedirs(folder, exist_ok=True)
     path = os.path.join(folder, dt.datetime.now().strftime("Note %Y-%m-%d %H-%M-%S.txt"))
     with open(path, "w", encoding="utf-8") as file:
         file.write(text)
     subprocess.Popen(["notepad.exe", path])
-    return "Written in Notepad, and saved in Documents, Hey Dude folder."
+    return "Written in Notepad, and saved in Documents, Tarang folder."
 
 
 # ---------- WhatsApp ----------

@@ -10,7 +10,7 @@ import win32gui
 import winerror
 
 URL = "http://localhost:8006"
-TITLE = "Hey Dude"
+TITLE = "Tarang"
 TITLE_END = " · Personal Intelligence"  # the window title is the assistant's name and this
 _mutex = None
 

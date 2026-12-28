@@ -1,5 +1,3 @@
-ASSISTANT_NAME = "Hey Dude"
-
 import sqlite3
 import eel
 

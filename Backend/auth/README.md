@@ -1,7 +1,7 @@
 # Face Authentication Setup
 
 ## 🔐 Overview
-This face authentication system secures your Hey Dude voice assistant by requiring face recognition before the web UI loads.
+This face authentication system secures your Tarang voice assistant by requiring face recognition before the web UI loads.
 
 ## 📋 Prerequisites
 Make sure you have installed:
@@ -46,7 +46,7 @@ python Backend/auth/trainer.py
 - Takes a few seconds
 
 ### Step 3: Run the Application
-Now start Hey Dude normally:
+Now start Tarang normally:
 ```bash
 python run.py
 ```

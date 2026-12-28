@@ -323,7 +323,7 @@ class Box:
         }
         win32gui.RegisterClass(window)
         style = c.WS_EX_LAYERED | c.WS_EX_TOPMOST | c.WS_EX_TOOLWINDOW | c.WS_EX_NOACTIVATE
-        self.hwnd = win32gui.CreateWindowEx(style, window.lpszClassName, "Hey Dude listening", c.WS_POPUP,
+        self.hwnd = win32gui.CreateWindowEx(style, window.lpszClassName, "Tarang listening", c.WS_POPUP,
                                             0, 0, 1, 1, 0, 0, window.hInstance, None)
 
     # --- the shortcut ---

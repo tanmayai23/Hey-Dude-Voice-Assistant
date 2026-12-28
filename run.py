@@ -1,4 +1,4 @@
-"""Hey Dude / Jarvis launcher.
+"""Tarang launcher.
 
 By default this skips face authentication (SKIP_FACE_AUTH=true in .env)
 so OpenCV is never loaded — saves ~150 MB of RAM at startup. Set
@@ -32,7 +32,7 @@ def start():
 
     if not skip_auth:
         print("=" * 50)
-        print("🔐 Hey Dude - Face Authentication")
+        print("🔐 Tarang - Face Authentication")
         print("=" * 50)
         try:
             # Import lazily so cv2 isn't loaded when face-auth is disabled.
@@ -42,7 +42,7 @@ def start():
 
             if not authenticated:
                 print("\n❌ Authentication failed. Exiting.\n")
-                desktop.tell("Your face was not recognised, so Hey Dude will close.")
+                desktop.tell("Your face was not recognised, so Tarang will close.")
                 sys.exit(1)
             print("\n✅ Authentication successful!\n")
 
@@ -77,5 +77,5 @@ if __name__ == '__main__':
         start()
     except Exception as e:
         traceback.print_exc()
-        desktop.tell(f"Hey Dude could not start.\n\n{e}")
+        desktop.tell(f"Tarang could not start.\n\n{e}")
         sys.exit(1)

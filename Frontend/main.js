@@ -1,4 +1,4 @@
-/* HEY DUDE — JARVIS · front-end controller
+/* TARANG · front-end controller
    Robust voice strategy:
    - Browser SpeechRecognition with continuous=false but auto-chained sessions
      (each onend spawns a fresh recognizer — Chrome handles this much better

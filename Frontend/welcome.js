@@ -171,6 +171,6 @@ document.addEventListener("DOMContentLoaded", function () {
     eel.get_setup()(begin);
   } else {
     const saved = localStorage.getItem("assistantName");
-    begin({ name: saved || "Hey Dude", done: !!saved });
+    begin({ name: saved || "Tarang", done: !!saved });
   }
 });

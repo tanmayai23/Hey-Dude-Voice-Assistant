@@ -1,10 +1,10 @@
 # Security
 
-Hey Dude can open apps, read files and send messages, so security problems matter here.
+Tarang can open apps, read files and send messages, so security problems matter here.
 
 ## Reporting a problem
 
-Please do not open a public issue. [Report it privately on GitHub](https://github.com/tanmayai23/Hey-Dude-Voice-Assistant/security/advisories/new) with the steps to repeat it. Fixes are made on the `master` branch, which is the only supported version.
+Please do not open a public issue. [Report it privately on GitHub](https://github.com/tanmayai23/tarang/security/advisories/new) with the steps to repeat it. Fixes are made on the `master` branch, which is the only supported version.
 
 ## How the app protects you
 

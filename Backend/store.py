@@ -107,7 +107,7 @@ def take_due_reminders():
 
 # ---------- The assistant's name ----------
 
-DEFAULT_NAME = "Hey Dude"
+DEFAULT_NAME = "Tarang"
 MAX_NAME = 20
 
 
@@ -146,7 +146,7 @@ def set_assistant_name(name):
 
 
 def call_name():
-    """What follows "hey": "Hey Dude" -> "dude", "Nova" -> "nova"."""
+    """What follows "hey": "Nova" -> "nova", "Hey Dude" -> "dude"."""
     name = assistant_name().lower()
     return re.sub(r"^(?:hey|hi|ok|okay) (?=\S)", "", name)
 

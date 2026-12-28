@@ -1,4 +1,4 @@
-"""The AI engines behind Hey Dude.
+"""The AI engines behind Tarang.
 
 Both engines share one small interface, so the agent does not care which is active:
     brain.start(text, files)   -> Reply     a new user message, with files.py files if there are any
