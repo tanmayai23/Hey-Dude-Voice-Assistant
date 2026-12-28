@@ -1,17 +1,17 @@
-Eel==0.16.0
+Eel==0.18.2
 setuptools<81  # Eel still needs pkg_resources
-python-dotenv>=1.2.2
-requests>=2.33
-urllib3>=2.8  # older versions have known security problems
+python-dotenv>=1.2.4
+requests>=2.34.2
+urllib3>=2.8.1  # older versions have known security problems
 
 # AI and voice
 google-genai>=3.12
-edge-tts>=7.4
-SpeechRecognition>=3.14
+edge-tts>=7.4.2
+SpeechRecognition>=3.19.0
 PyAudio
 audioop-lts; python_version >= "3.13"
 standard-aifc; python_version >= "3.13"
-playsound==1.2.2
+playsound3==3.3.2
 
 # Face login
 opencv-contrib-python
