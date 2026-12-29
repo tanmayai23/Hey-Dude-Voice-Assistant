@@ -56,6 +56,8 @@ class FakeBrain:
 def call(tool, /, **args):
     return brain.Reply("", [{"id": "1", "name": tool, "args": args}])
 
+WARM_UP, agent.warm_up = agent.warm_up, lambda always=True: None  # tests must not load a real model
+
 
 class AgentTests(unittest.TestCase):
     def setUp(self):
@@ -173,7 +175,7 @@ class AgentTests(unittest.TestCase):
     def test_second_engine_takes_over(self):
         good = FakeBrain(brain.Reply("hello from backup"))
         with mock.patch.object(brain, "candidates", lambda s: [FakeBrain(brain.AIUnavailable("billing")), good]):
-            agent.handle("who are you")
+            agent.handle("tell me a story")
         self.assertEqual(self.said[-1], "hello from backup")
 
     def test_busy_gemini_model_is_replaced(self):
@@ -238,7 +240,7 @@ class AgentTests(unittest.TestCase):
         for text in ("Hey Nova, volume up", "nova volume up", "Nova, volume up please"):
             query = agent.normalise(text)
             self.assertEqual(agent.instant(query) or agent.instant(agent.without_name(query)), ("volume", {"action": "up"}), text)
-        self.assertIn("Your name: Nova.", self.ask("who are you", brain.Reply("Nova")).prompt)
+        self.assertIn("Your name: Nova.", self.ask("tell me about yourself", brain.Reply("Nova")).prompt)
 
     def test_name_that_is_also_a_command_word(self):
         self.addCleanup(self.clear_name)
@@ -492,6 +494,53 @@ class AgentTests(unittest.TestCase):
                 ("open whatsapp web", ("open_app", {"name": "whatsapp web"})),
                 ("clean the kitchen", None), ("open youtube and play lofi", None), ("how do I mute a zoom call", None)):
             self.assertEqual(agent.instant(agent.normalise(text)), expected, text)
+
+    def test_simple_questions_need_no_ai(self):
+        for query, part in [("Hello!", "Hello boss"), ("how are you?", "great"), ("what is the time?", ":"), ("what's 25 * 4", "100"),
+                            ("15% of 200", "30"), ("10 divided by 4", "2.5"), ("5 / 0", "zero"), ("0.1 + 0.2", "0.3"),
+                            ("aaj kya date hai", str(agent.dt.datetime.now().year)), ("what day is it today", "day")]:
+            self.assertIn(part, agent.small_talk(agent.normalise(query)) or "", query)
+        for query in ["what is the time in London", "what is 24/7", "how are you made", "hello world in python", "who are you voting for",
+                      "what is the date of Diwali", "2 + 2 * 3"]:
+            self.assertIsNone(agent.small_talk(agent.normalise(query)), query)
+
+    def test_the_local_model_is_loaded_before_the_question(self):
+        with mock.patch.object(agent, "chosen_model") as chosen, mock.patch.object(brain.OllamaBrain, "warm_up") as warm, \
+                mock.patch.object(brain.OllamaBrain, "loaded", side_effect=[True, False]), \
+                mock.patch.dict(os.environ, {"AI_PROVIDER": "auto"}):
+            chosen.return_value = "auto"
+            WARM_UP()
+            self.assertEqual(warm.call_count, 0)  # Gemini answers, so save the memory
+            chosen.return_value = "private"
+            WARM_UP()
+            self.assertEqual(warm.call_count, 1)
+            WARM_UP(always=False)  # in memory already
+            self.assertEqual(warm.call_count, 1)
+            WARM_UP(always=False)
+            self.assertEqual(warm.call_count, 2)
+
+    def test_ollama_is_started_only_when_it_does_not_answer(self):
+        engine = brain.OllamaBrain([])
+        self.assertNotIn("localhost", engine.url)
+        with mock.patch.object(engine, "ensure_running") as start, \
+                mock.patch.object(brain.requests, "post", side_effect=[brain.requests.ConnectionError(), "answer", "answer"]):
+            self.assertEqual((engine._post({}), start.call_count), ("answer", 1))
+            self.assertEqual((engine._post({}), start.call_count), ("answer", 1))
+
+    def test_the_start_of_a_local_chat_rarely_changes(self):
+        engine, starts = brain.OllamaBrain([]), []
+        with mock.patch.object(engine, "_chat", return_value={"role": "assistant", "content": "Yes."}):
+            for i in range(30):
+                engine.start(f"question {i}")
+                starts.append(engine.turns[0][0]["content"])
+                self.assertLessEqual(len(engine.turns), brain.MAX_TURNS)
+        self.assertLessEqual(len(set(starts)), 4)
+
+    def test_ordinary_questions_do_not_bring_tools(self):
+        for query in ["tell me a joke", "don't call me that", "which program is best", "a good hotel", "how do I train a dog"]:
+            self.assertEqual([], tools.relevant(query), query)
+        for query in ["tell Ravi I am late", "call mom", "text Ravi hello"]:
+            self.assertIn("whatsapp", [t["name"] for t in tools.relevant(query)], query)
 
     def test_every_tool_is_reachable_by_the_local_model(self):
         self.assertEqual(set(tools.HINTS) | {"web_search"}, set(tools.TOOLS))

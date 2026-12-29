@@ -64,17 +64,17 @@ HINTS = {
     "open_website": r"website|link|url|https?|\.com|\.in\b", "google_in_browser": r"google|search|look up|find out|latest|price",
     "play_youtube": r"play|song|video|gaana|bajao|^(?!.*(?:open|launch|khol)).*youtube", "volume": r"volume|loud|quiet|mute|sound|awaaz",
     "brightness": r"bright|dim|dark", "media": r"pause|resume|next|previous|skip",
-    "system_status": r"battery|cpu|memory|ram|disk|storage", "power": r"lock|sleep|shut ?down|restart|reboot",
+    "system_status": r"battery|cpu|memory|\bram\b|disk|storage", "power": r"lock|sleep|shut ?down|restart|reboot",
     "take_screenshot": r"screenshot|capture", "look_at_screen": r"screen|see this|looking at",
     "read_clipboard": r"clipboard|copied", "copy_to_clipboard": r"copy|clipboard|write|draft|email",
-    "weather": r"weather|rain|temperature|hot|cold|umbrella|mausam|barish", "news": r"news|headline|khabar",
+    "weather": r"weather|\brain|temperature|\bhot\b|\bcold\b|umbrella|mausam|barish", "news": r"news|headline|khabar",
     "daily_briefing": r"briefing", "remember": r"remember|yaad", "forget": r"forget|bhool",
     "set_reminder": r"remind|timer|alarm", "list_reminders": r"reminders", "cancel_reminder": r"(?:cancel|delete|remove).*(?:remind|timer|alarm)",
     "notes": r"\bnotes?\b|to-?do|list", "find_files": r"file|document|pdf|folder|resume|report",
     "top_memory_apps": r"\bram\b|memory|slow|heavy", "clean_up": r"clean|saaf|cache|free up|temp",
     "download_file": r"download", "write_in_notepad": r"(?=.*notepad).*(?:writ|likh|type|typing|note down|put|save)",
     "create_image": r"draw|(?:make|create|generate).*(?:image|picture|photo|logo|drawing)|tasveer",
-    "open_file": r"file|document|pdf|report", "whatsapp": r"whatsapp|message|text|tell|call|bolo|bhej",
+    "open_file": r"file|document|pdf|report", "whatsapp": r"whatsapp|message|\btext\b|\btell (?!me\b|us\b|a\b|the\b)|\bcall (?!me\b|it\b)|bolo|bhej",
 }
 
 

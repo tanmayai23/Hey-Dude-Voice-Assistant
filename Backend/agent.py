@@ -206,6 +206,51 @@ def instant(query):
     return None
 
 
+def _clock(_):
+    return f"It's {dt.datetime.now():%I:%M %p}, boss.".replace("It's 0", "It's ")
+
+
+def _date(_):
+    now = dt.datetime.now()
+    return f"It's {now:%A}, {now.day} {now:%B %Y}, boss."
+
+
+def _sum(m):
+    a, sign, b = float(m[1]), m[2].lower().strip(), float(m[3])
+    if sign in ("/", "divided by") and not b:
+        return "Nothing can be divided by zero, boss."
+    answer = (a + b if sign in ("+", "plus") else a - b if sign in ("-", "minus") else a / b if sign in ("/", "divided by")
+              else a * b / 100 if "of" in sign else a * b)
+    return f"That's {round(answer, 4):.15g}, boss."
+
+
+SMALL_TALK = [(re.compile(pattern, re.I), answer) for pattern, answer in [
+    (r"(?:hi|hey|hello|hii+|namaste)(?: there| boss)?", lambda m: "Hello boss! What can I do for you?"),
+    (r"(?:(?:hi|hey|hello),? )?how are you(?: doing)?(?: today)?", lambda m: "I'm great, boss. How are you?"),
+    (r"(?:(?:hi|hey|hello),? )?(?:aap |tum )?kais[ae] (?:ho|hai|hain)(?: aap| tum)?", lambda m: "Main badhiya hoon boss, aap kaise ho?"),
+    (r"(?:ok(?:ay)? )?(?:thanks|thank you)(?: so much| a lot| very much)?(?: boss)?", lambda m: "Anytime, boss."),
+    (r"(?:shukriya|dhanyava+d)(?: boss)?", lambda m: "Koi baat nahi, boss."),
+    (r"(?:what is|what's) your name|who are you|(?:aap ?ka|tumhara|tera) na+m kya (?:hai|h)",
+     lambda m: f"I'm {store.assistant_name()}, your personal assistant, boss."),
+    (r"(?:(?:what is|what's|tell me) )?(?:the )?(?:current )?time(?: is it)?(?: now| right now)?|what time is it(?: now| right now)?"
+     r"|(?:abhi )?(?:time kya (?:hua|ho raha)|kitne baje)(?: (?:hai|hain|h))?|(?:abhi )?time kya hai", _clock),
+    (r"(?:(?:what is|what's|tell me) )?(?:the |today's )?(?:date|day)(?: is it)?(?: today)?|(?:what|which) (?:day|date) is (?:it|today)(?: today)?"
+     r"|aaj (?:kya |kaun ?si )?(?:date|tarikh|din)(?: kya)?(?: (?:hai|h))?|aaj kaun ?sa din (?:hai|h)", _date),
+    # Spaces are needed around - and /, so "24/7" and dates are left to the AI
+    (r"(?:(?:what is|what's|calculate) )?(\d{1,12}(?:\.\d{1,6})?)( ?[+*x×] ?| - | / | plus | minus | times | into | multiplied by | divided by "
+     r"| ?% of | percent of )(\d{1,12}(?:\.\d{1,6})?)", _sum),
+]]
+
+
+def small_talk(query):
+    """The answer to a greeting, the time, the date or a simple sum, which need no AI. Otherwise None."""
+    for pattern, answer in SMALL_TALK:
+        match = pattern.fullmatch(query)
+        if match:
+            return answer(match)
+    return None
+
+
 # ---------- 2. The AI agent ----------
 
 _engine = None
@@ -262,6 +307,7 @@ def get_models():
 def set_model(model):
     if model in [m[0] for m in MODELS] and not _locked(model):
         store.save_setting("ai_model", model)
+        threading.Thread(target=warm_up, daemon=True).start()
     return chosen_model()
 
 
@@ -305,8 +351,7 @@ def ask_ai(query, by_voice, chat=None, attached=(), task=False, made=None):
     if facts:
         context += " Remembered facts: " + "; ".join(facts) + "."
     if by_voice:
-        context += (" This was spoken and written down by speech recognition, so words may be misheard or misspelled, Hindi ones"
-                    " above all: work out what was most likely meant, and only ask if two meanings are equally likely.")
+        context += " Spoken."
     if level != "fast":
         context += (" This answer is read on screen: be thorough and well organised, use markdown, put code in fenced"
                     " blocks and write maths in plain text, not LaTeX. Start with a one or two sentence summary, which is the part spoken aloud.")
@@ -319,8 +364,6 @@ def ask_ai(query, by_voice, chat=None, attached=(), task=False, made=None):
     for engine in engines:
         engine.cancelled, engine.level = _cancelled.is_set, level
         shared = attached
-        if engine.name == "Ollama":
-            ui("showActivity", "thinking on this laptop, may take a few seconds")
         if engine.chat != chat:  # another chat was opened, or this engine is new to it
             earlier = chats.exchanges(chat)
             engine.load(earlier)
@@ -471,6 +514,8 @@ def handle(query, by_voice=False, options=None):
     options = options or {}
     attached, job, task = files.chosen(options.get("files")), options.get("tool"), bool(options.get("task"))
     said, query = str(query or "").strip(), normalise(query)
+    if not query and re.search(r"\w", said):
+        query = "hello"  # only its name was said
     if not query:
         return
     stop()
@@ -498,6 +543,9 @@ def handle(query, by_voice=False, options=None):
             if command:
                 result = run_tool(*command, tools.Context(cancelled=_cancelled.is_set), by_voice)
                 return respond("Okay, I won't." if result == DECLINED else result, chat)
+            quick = None if attached or task else small_talk(query) or small_talk(without_name(query))
+            if quick:
+                return respond(quick, chat)
             ui("showActivity", "thinking")
             made = []
             try:
@@ -534,10 +582,21 @@ def reminder_loop():
         time.sleep(1)
 
 
-def warm_up():
-    """If the local model is the chosen engine, load it before the first question."""
-    if (os.getenv("AI_PROVIDER") or "").lower() == "ollama":
-        brain.OllamaBrain(tools.schemas()).warm_up()
+def warm_up(always=True):
+    """If a model on this laptop is chosen, load it before the first question.
+
+    With always=False only if it left the memory, as warming up makes it forget what it read of the open chat.
+    """
+    chosen = chosen_model()
+    if chosen in LOCAL or (os.getenv("AI_PROVIDER") or "").lower() == "ollama":
+        engine = brain.OllamaBrain(tools.schemas(), LOCAL.get(chosen))
+        if always or not engine.loaded():
+            engine.warm_up()
+
+
+def get_ready():
+    """Someone is about to ask something: have the model loaded by the time they finish speaking."""
+    threading.Thread(target=warm_up, args=(False,), daemon=True).start()
 
 
 def start_background():

@@ -127,6 +127,8 @@ def start_listen(first=None, options=None):
     global _session
     _session += 1
     mine = _session
+    if not first:
+        agent.get_ready()
 
     def conversation():
         try:
@@ -261,6 +263,8 @@ def open_box(first="", greeting=""):
     _listening.clear()
     _session += 1
     mine = _session
+    if not first:
+        agent.get_ready()
 
     def conversation():
         typist = dictation.Typist()
