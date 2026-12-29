@@ -4,20 +4,18 @@ The detector (sherpa-onnx, about 1% of the processor) listens for sounds rather 
 training: sounds.py says how the name may sound, and teach() adds how you say it. The model is downloaded once.
 """
 import collections
-import hashlib
 import json
 import os
-import tarfile
 import tempfile
 import threading
 import time
 
-from Backend import sounds, store
+from Backend import models, sounds, store
 
 MODEL = "sherpa-onnx-kws-zipformer-zh-en-3M-2025-12-20"
 URL = f"https://github.com/k2-fsa/sherpa-onnx/releases/download/kws-models/{MODEL}.tar.bz2"
 SHA256 = "68447f4fbc67e70eee3a93961f36e81e98f47aef73ce7e7ca00885c6cd3616a6"
-FOLDER = os.path.join(os.environ.get("LOCALAPPDATA") or tempfile.gettempdir(), "HeyDude", "wake")
+FOLDER = models.folder("wake")
 FILES = {"encoder": "encoder-epoch-13-avg-2-chunk-16-left-64.int8.onnx", "decoder": "decoder-epoch-13-avg-2-chunk-16-left-64.onnx",
          "joiner": "joiner-epoch-13-avg-2-chunk-16-left-64.int8.onnx", "tokens": "tokens.txt"}
 WORDS = "en.phone"  # how English names are pronounced
@@ -76,28 +74,7 @@ def path(kind):
 
 def fetch():
     """Download the model (33 MB, 6 MB kept) unless it is there. Raises if it cannot."""
-    wanted = [*FILES.values(), WORDS]
-    if all(os.path.exists(path(name)) for name in wanted):
-        return
-    import requests
-    os.makedirs(FOLDER, exist_ok=True)
-    print("⬇️  Downloading the wake word model, once (33 MB)")
-    with tempfile.TemporaryFile() as archive:
-        digest = hashlib.sha256()
-        with requests.get(URL, stream=True, timeout=(10, 30)) as response:
-            response.raise_for_status()
-            for block in response.iter_content(1 << 16):
-                digest.update(block)
-                archive.write(block)
-        if digest.hexdigest() != SHA256:
-            raise OSError("the downloaded wake word model is not the expected file")
-        archive.seek(0)
-        with tarfile.open(fileobj=archive, mode="r:bz2") as tar:
-            for name in wanted:
-                data = tar.extractfile(f"{MODEL}/{name}").read()
-                with open(path(name) + ".part", "wb") as file:
-                    file.write(data)
-                os.replace(path(name) + ".part", path(name))
+    models.fetch(URL, SHA256, FOLDER, [*FILES.values(), WORDS], "wake word model")
 
 
 def dictionary(names):

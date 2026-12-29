@@ -1,4 +1,4 @@
-"""Speech output: natural neural voices, with the offline Windows voice as backup.
+"""Speech output: a natural voice on this laptop, or online neural voices. The Windows voice is the last resort.
 
 Speech can be interrupted at any time with stop().
 Choose a voice in Settings. Before that, HEYDUDE_VOICE decides: offline keeps all speech on this PC; any edge-tts voice name also works.
@@ -15,13 +15,18 @@ import threading
 import time
 import uuid
 
-DEFAULT_VOICE = "en-IN-PrabhatNeural"
+from Backend import laptop_voice, models
+
+DEFAULT_VOICE = "laptop-male"
+UNTIL_READY = {"laptop-male": "en-IN-PrabhatNeural", "laptop-female": "en-IN-NeerjaExpressiveNeural"}  # while it downloads
 VOICES = {
-    "en-IN-PrabhatNeural": "Prabhat, Indian male",
-    "en-IN-NeerjaExpressiveNeural": "Neerja, Indian female",
-    "en-US-AndrewMultilingualNeural": "Andrew, American male",
-    "en-US-AvaMultilingualNeural": "Ava, American female",
-    "offline": "Windows voice, works without internet",
+    "laptop-male": "Male, fast and private (runs on this laptop)",
+    "laptop-female": "Female, fast and private (runs on this laptop)",
+    "en-IN-PrabhatNeural": "Prabhat, Indian male (online)",
+    "en-IN-NeerjaExpressiveNeural": "Neerja, Indian female (online)",
+    "en-US-AndrewMultilingualNeural": "Andrew, American male (online)",
+    "en-US-AvaMultilingualNeural": "Ava, American female (online)",
+    "offline": "Windows voice, basic",
 }
 HINDI_MALE, HINDI_FEMALE = "hi-IN-MadhurNeural", "hi-IN-SwaraNeural"
 
@@ -34,6 +39,11 @@ _kokoro_retry_at = 0.0
 def chosen():
     from Backend import store
     return store.setting("voice", "") or os.getenv("HEYDUDE_VOICE") or DEFAULT_VOICE
+
+
+def _local():
+    """True if the laptop voice is the one to use, and it can."""
+    return chosen() in UNTIL_READY and laptop_voice.ready()
 
 
 def stop():
@@ -88,8 +98,17 @@ def _speak_kokoro(text, generation):
             os.remove(path)
 
 
+def _speaker():
+    """The laptop voice that is, or is closest to, the chosen one."""
+    voice = chosen()
+    return voice if voice in UNTIL_READY else "laptop-female" if re.search("Neerja|Ava", voice) else "laptop-male"
+
+
 def _voice_for(text):
     voice = chosen()
+    if _local():
+        return voice
+    voice = UNTIL_READY.get(voice, voice)
     if re.search(r"[\u0900-\u097F]", text):
         return HINDI_FEMALE if re.search("Neerja|Ava", voice) else HINDI_MALE
     return voice
@@ -113,12 +132,17 @@ def _record(text, path, wanted=lambda: True, patience=9):
 def _kept(text):
     """Where the recording of a phrase that is said often is kept."""
     name = hashlib.sha256(f"{_voice_for(text)}|{text}".encode()).hexdigest()[:20]
-    return os.path.join(os.environ.get("LOCALAPPDATA") or tempfile.gettempdir(), "HeyDude", "phrases", name + ".mp3")
+    return os.path.join(models.folder("phrases"), name + (".wav" if _local() else ".mp3"))
 
 
 def prepare(phrases):
-    """Record phrases in the background, so they can be said at once, even without internet."""
+    """Get the voice ready and record phrases in the background, so they can be said at once, even without internet."""
     def work():
+        if chosen() in UNTIL_READY:
+            try:
+                laptop_voice.load()
+            except Exception as e:
+                print(f"⚠️  The laptop voice is not available, using the online one: {e}")
         if chosen().lower() == "offline":
             return
         for text in map(clean, phrases):
@@ -129,7 +153,7 @@ def prepare(phrases):
             for wait in (5, 60, 0):  # the service may be busy; there is no hurry
                 try:
                     os.makedirs(os.path.dirname(path), exist_ok=True)
-                    _record(text, part)
+                    laptop_voice.record(text, part, _speaker()) if _local() else _record(text, part)
                     os.replace(part, path)
                     break
                 except OSError as e:
@@ -143,7 +167,10 @@ def prepare(phrases):
 def pieces(text):
     """Sentences to record one by one: the first is short, so speech starts soon; very short ones are joined."""
     out = []
-    for sentence in re.split(r"(?<=[.!?।])\s+", text):
+    sentences = re.split(r"(?<=[.!?।])\s+", text)
+    if len(sentences[0]) > 45:  # a long start is cut at a comma, so it can be heard sooner
+        sentences[:1] = re.split(r"(?<=.{12}[,;:])\s+(?=.{12})", sentences[0], maxsplit=1)
+    for sentence in sentences:
         if len(out) > 1 and len(out[-1]) + len(sentence) < 160 or out and len(out[-1]) < 12:
             out[-1] += " " + sentence
         else:
@@ -158,18 +185,20 @@ class _Unsaid(Exception):
         self.text = text
 
 
-def _speak_neural(text, generation):
+def _speak_neural(text, generation, local=False):
     """Play each sentence while the next ones are being recorded."""
     parts, paths = pieces(text), []
     wanted = lambda: generation == _generation  # noqa: E731
 
     def record(part, patience):
-        path = os.path.join(tempfile.gettempdir(), f"heydude_{uuid.uuid4().hex}.mp3")
+        path = os.path.join(tempfile.gettempdir(), f"heydude_{uuid.uuid4().hex}.{'wav' if local else 'mp3'}")
         paths.append(path)
-        if wanted():
+        if wanted() and local:
+            laptop_voice.record(part, path, _speaker())
+        elif wanted():
             _record(part, path, wanted, patience)
         return path
-    pool = concurrent.futures.ThreadPoolExecutor(2)
+    pool = concurrent.futures.ThreadPoolExecutor(1 if local else 2)
     try:
         jobs = [pool.submit(record, part, 9 if i else 3.5) for i, part in enumerate(parts)]  # silence at the start feels longest
         for i, job in enumerate(jobs):
@@ -234,16 +263,31 @@ def speak(text):
                 return _play(_kept(text), generation)
             except OSError as e:
                 print(f"⚠️  {e}")
-        if not offline and time.time() >= _neural_retry_at:
+        if _local():
+            try:
+                return _speak_neural(text, generation, local=True)
+            except Exception as e:
+                print(f"⚠️  The laptop voice failed: {e}")
+                text = getattr(e, "text", text)
+        elif not offline and time.time() >= _neural_retry_at:
             try:
                 _speak_neural(text, generation)
                 return
             except Exception as e:
-                print(f"⚠️  Neural voice unavailable, using the offline voice: {e}")
+                print(f"⚠️  The online voice is unavailable, using one on this laptop: {str(e)[:120]}")
                 _neural_retry_at = time.time() + 20
                 text = getattr(e, "text", text)
                 if generation != _generation:
                     return
+                if os.path.isdir(laptop_voice.folder()):  # it was downloaded earlier, and sounds better than Windows
+                    try:
+                        laptop_voice.load()
+                        return _speak_neural(text, generation, local=True)
+                    except Exception as e:
+                        print(f"⚠️  The laptop voice failed: {e}")
+                        text = getattr(e, "text", text)
+        if generation != _generation:
+            return
         try:
             _speak_offline(text, generation)
         except Exception as e:

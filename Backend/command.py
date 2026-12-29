@@ -160,6 +160,7 @@ def start_listen(first=None, options=None):
 # ---------- Being called by name ----------
 
 ANSWERS = ("Yes boss?", "Ji boss, boliye.", "Haan boss, kya hua?")
+PHRASES = (*ANSWERS, *agent.GREETINGS)  # recorded ahead, so they are said at once
 _last_answer = ""
 CALL = re.compile(r"(?:hey|hai|hi|ok|okay|he|a) \S+ (.+)", re.I)
 NOT_A_CALL = re.compile(r"(?:hey|hai|hi|ok|okay|he|they|we|i)\W+do (?:you|we|they|i|it|not|that|this)\b", re.I)  # sounds like "hey Duo"
@@ -398,7 +399,7 @@ def set_voice(name):
         return False
     store.save_setting("voice", name)
     voice.stop()
-    voice.prepare(ANSWERS)
+    voice.prepare(PHRASES)
     threading.Thread(target=agent.say, args=(f"Hello boss, I'm {store.assistant_name()}. This is how I sound.",), daemon=True).start()
     return True
 

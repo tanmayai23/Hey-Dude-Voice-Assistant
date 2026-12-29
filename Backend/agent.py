@@ -224,18 +224,22 @@ def _sum(m):
     return f"That's {round(answer, 4):.15g}, boss."
 
 
+GREETINGS = ("Hello boss! What can I do for you?", "I'm great, boss. How are you?", "Main badhiya hoon boss, aap kaise ho?",
+             "Anytime, boss.", "Koi baat nahi, boss.")
 SMALL_TALK = [(re.compile(pattern, re.I), answer) for pattern, answer in [
-    (r"(?:hi|hey|hello|hii+|namaste)(?: there| boss)?", lambda m: "Hello boss! What can I do for you?"),
-    (r"(?:(?:hi|hey|hello),? )?how are you(?: doing)?(?: today)?", lambda m: "I'm great, boss. How are you?"),
-    (r"(?:(?:hi|hey|hello),? )?(?:aap |tum )?kais[ae] (?:ho|hai|hain)(?: aap| tum)?", lambda m: "Main badhiya hoon boss, aap kaise ho?"),
-    (r"(?:ok(?:ay)? )?(?:thanks|thank you)(?: so much| a lot| very much)?(?: boss)?", lambda m: "Anytime, boss."),
-    (r"(?:shukriya|dhanyava+d)(?: boss)?", lambda m: "Koi baat nahi, boss."),
+    (r"(?:hi|hey|hello|hii+|namaste)(?: there| boss)?", lambda m: GREETINGS[0]),
+    (r"(?:(?:hi|hey|hello),? )?how are you(?: doing)?(?: today)?", lambda m: GREETINGS[1]),
+    (r"(?:(?:hi|hey|hello),? )?(?:aap |tum )?kais[ae] (?:ho|hai|hain)(?: aap| tum)?", lambda m: GREETINGS[2]),
+    (r"(?:ok(?:ay)? )?(?:thanks|thank you)(?: so much| a lot| very much)?(?: boss)?", lambda m: GREETINGS[3]),
+    (r"(?:shukriya|dhanyava+d)(?: boss)?", lambda m: GREETINGS[4]),
     (r"(?:what is|what's) your name|who are you|(?:aap ?ka|tumhara|tera) na+m kya (?:hai|h)",
      lambda m: f"I'm {store.assistant_name()}, your personal assistant, boss."),
     (r"(?:(?:what is|what's|tell me) )?(?:the )?(?:current )?time(?: is it)?(?: now| right now)?|what time is it(?: now| right now)?"
      r"|(?:abhi )?(?:time kya (?:hua|ho raha)|kitne baje)(?: (?:hai|hain|h))?|(?:abhi )?time kya hai", _clock),
     (r"(?:(?:what is|what's|tell me) )?(?:the |today's )?(?:date|day)(?: is it)?(?: today)?|(?:what|which) (?:day|date) is (?:it|today)(?: today)?"
      r"|aaj (?:kya |kaun ?si )?(?:date|tarikh|din)(?: kya)?(?: (?:hai|h))?|aaj kaun ?sa din (?:hai|h)", _date),
+    (r"(?:(?:what is|what's|tell me) )?(?:the )?(?:current )?(?:time and (?:the )?date|date and (?:the )?time)(?: is it)?(?: now| today)?",
+     lambda m: _clock(m).replace(", boss.", f" on {_date(m)[5:]}")),
     # Spaces are needed around - and /, so "24/7" and dates are left to the AI
     (r"(?:(?:what is|what's|calculate) )?(\d{1,12}(?:\.\d{1,6})?)( ?[+*x×] ?| - | / | plus | minus | times | into | multiplied by | divided by "
      r"| ?% of | percent of )(\d{1,12}(?:\.\d{1,6})?)", _sum),

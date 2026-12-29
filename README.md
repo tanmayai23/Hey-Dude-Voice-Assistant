@@ -86,7 +86,7 @@ Say "good night" or "bye" and it replies, then stops listening until you call it
 
 Closing the window does not stop the assistant. It keeps listening for its name, with an icon by the clock. Click the icon to open the window, or right-click it to pause listening, start with Windows, or quit.
 
-The name is recognised on your laptop, using about 1% of the processor. The first start downloads the detector (33 MB). Phrases that sound like the name can wake it now and then.
+The name is recognised on your laptop, using about 1% of the processor. The first start downloads the detector (33 MB) and the voice it speaks with (129 MB). Phrases that sound like the name can wake it now and then.
 
 **Voice typing** writes your words into the app you are in. Press the keyboard button in the box or say "start typing":
 
@@ -177,7 +177,7 @@ The permission check is ordinary Python code around each tool, not an instructio
 | Interface | HTML, CSS, jQuery, Bootstrap, a WebGL shader for the orb |
 | Listening | Edge speech recognition, Google through SpeechRecognition, or Groq Whisper |
 | Wake word | [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx), on the laptop |
-| Speaking | edge-tts, Windows offline voice, or Kokoro |
+| Speaking | [Supertonic 3](https://github.com/supertone-inc/supertonic) on the laptop, or edge-tts, Kokoro or the Windows voice |
 | AI | Google Gen AI SDK, Ollama |
 | Storage | SQLite, on your laptop |
 | Face login | OpenCV (LBPH) |
@@ -194,7 +194,7 @@ Everything is optional. [.env.example](.env.example) has the full list with link
 | `GEMINI_DEEP_MODEL` | `gemini-3.6-flash` | Model for Deeper analysis and code |
 | `OLLAMA_MODEL` | `qwen2.5:3b` | Local model; it must support tools |
 | `OLLAMA_VISION_MODEL` | none | Local model that can look at your screen |
-| `HEYDUDE_VOICE` | `en-IN-PrabhatNeural` | The voice until you choose one in Settings: any edge-tts voice, or `offline` to keep speech output on your laptop |
+| `HEYDUDE_VOICE` | `laptop-male` | The voice until you choose one in Settings: `laptop-male` or `laptop-female` (on your laptop), any edge-tts voice (online), or `offline` for the Windows voice |
 | `ENABLE_HOTWORD` | `true` | Listen for "Hey" and the name. To pause it for a while, use the icon by the clock |
 | `ENABLE_SYSTEM_MONITOR` | `true` | Alerts for high RAM or CPU and low battery |
 | `SKIP_FACE_AUTH` | `true` | Set to `false` to require the face login |
@@ -220,7 +220,7 @@ There is no server or account for this app. Your chats are saved in `%LOCALAPPDA
 |---|---|---|
 | You talk or use voice typing | Your voice | The Edge or Google speech service, or Groq if you add its key |
 | The wake word is on | Nothing, until it hears its name. A command said in the same breath is then sent to be written down | Google, or Groq if you add its key. If the detector on your laptop cannot start, clips of sound near the microphone go to Google instead |
-| It talks | The reply text | Microsoft, or DeepInfra for Kokoro. Nothing with the Windows voice |
+| It talks | Nothing with the laptop voices or the Windows voice. The reply text with an online voice, and until the laptop voice has downloaded | Microsoft, or DeepInfra for Kokoro |
 | You ask Gemini something | Your request, the earlier messages of that chat, your name from Settings, saved memories, results of the actions it takes, files you add, and any screen or copied text you ask about | Google. Nothing with a **Qwen** model in the model picker or `AI_PROVIDER=ollama` |
 | You use Search Google, or add a Drive link | The search, or the link | Google |
 | You ask for weather, news or recent facts | The city or topic | Open-Meteo, Google News |

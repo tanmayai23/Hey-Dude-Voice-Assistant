@@ -66,7 +66,7 @@ def start(window=True):
 
     # Hear "Hey" and the name, even when the window is closed
     threading.Thread(target=hear_name, daemon=True).start()
-    voice.prepare(ANSWERS)
+    voice.prepare(PHRASES)
     tray.start(on_quit=quit_app)
 
     # Play startup sound when application starts

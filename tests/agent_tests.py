@@ -427,6 +427,7 @@ class AgentTests(unittest.TestCase):
         text = "The first sentence. " + "The second one is quite a bit longer. " * 5 + "This bad one fails. " + "x" * 150 + "."
         with mock.patch.object(voice, "_record", record), mock.patch.object(voice, "_play", play), \
                 mock.patch.object(voice, "_speak_offline", lambda text, generation: played.append("OFFLINE " + text)), \
+                mock.patch.object(voice.laptop_voice, "folder", return_value="not downloaded"), \
                 mock.patch.object(voice, "chosen", return_value="en-IN-PrabhatNeural"):
             REAL_SPEAK(text)
         self.addCleanup(setattr, voice, "_neural_retry_at", 0.0)
@@ -438,6 +439,29 @@ class AgentTests(unittest.TestCase):
                 break
             time.sleep(0.02)
         self.assertFalse(any(map(os.path.exists, recorded)))
+
+    def test_the_laptop_voice_needs_no_internet(self):
+        self.assertEqual(voice.pieces("The current time and date is Tuesday, 29 December at 9 in the evening."),
+                         ["The current time and date is Tuesday,", "29 December at 9 in the evening."])
+        self.assertEqual(voice.pieces("No, boss."), ["No, boss."])
+        for text, language in (("Ho gaya boss", "hi"), ("नमस्ते", "hi"), ("It is ten, boss.", "en"), ("I have a chair", "en")):
+            self.assertEqual(voice.laptop_voice.language(text), language, text)
+        spoken = []
+
+        def record(text, path, speaker):
+            spoken.append((text, speaker))
+        online = mock.Mock(side_effect=OSError("dropped"))
+        self.addCleanup(setattr, voice, "_neural_retry_at", 0.0)
+        with mock.patch.multiple(voice, _record=online, _play=lambda path, generation: None, _speak_offline=mock.DEFAULT,
+                                 _kept=lambda text: "none") as windows, \
+                mock.patch.multiple(voice.laptop_voice, record=record, ready=lambda: True, load=lambda: None, folder=lambda: tempfile.gettempdir()):
+            with mock.patch.object(voice, "chosen", return_value="laptop-female"):
+                REAL_SPEAK("Hello boss, it works.")
+            self.assertEqual((spoken, online.called), ([("Hello boss, it works.", "laptop-female")], False))
+            with mock.patch.object(voice, "chosen", return_value="en-IN-PrabhatNeural"):  # the online voice drops out
+                REAL_SPEAK("Hello again.")
+            self.assertEqual((spoken[-1], online.called), (("Hello again.", "laptop-male"), True))
+            windows["_speak_offline"].assert_not_called()
 
     def test_shortcut(self):
         self.assertEqual(listen_box.parse_shortcut("Ctrl+Alt+D"), (3, 0x44))
@@ -498,7 +522,7 @@ class AgentTests(unittest.TestCase):
     def test_simple_questions_need_no_ai(self):
         for query, part in [("Hello!", "Hello boss"), ("how are you?", "great"), ("what is the time?", ":"), ("what's 25 * 4", "100"),
                             ("15% of 200", "30"), ("10 divided by 4", "2.5"), ("5 / 0", "zero"), ("0.1 + 0.2", "0.3"),
-                            ("aaj kya date hai", str(agent.dt.datetime.now().year)), ("what day is it today", "day")]:
+                            ("tell me the time and date", " on "), ("aaj kya date hai", str(agent.dt.datetime.now().year)), ("what day is it today", "day")]:
             self.assertIn(part, agent.small_talk(agent.normalise(query)) or "", query)
         for query in ["what is the time in London", "what is 24/7", "how are you made", "hello world in python", "who are you voting for",
                       "what is the date of Diwali", "2 + 2 * 3"]:
