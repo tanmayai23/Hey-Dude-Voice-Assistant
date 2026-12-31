@@ -62,6 +62,10 @@ The icon runs the app from this folder, so keep the folder. If you move it, make
 
 Tarang was called Hey Dude before. Its data folder and settings keep the `HeyDude` name, so nothing is lost when you update. Run `python install.py` once to replace the old icon.
 
+### For people without Python
+
+[installer/build.py](installer/build.py) makes `dist/TarangSetup.exe`, a normal Windows installer that needs no Python or administrator password. [CONTRIBUTING.md](CONTRIBUTING.md#build-the-installer) explains how to build it. After installing, add an AI key with **Tarang settings file (AI key)** in the Start menu, then quit and reopen Tarang. Face login is only in the source version.
+
 While developing, `python run.py` starts the same app with its messages in the terminal.
 
 ### Optional: starter shortcuts and contacts
@@ -214,7 +218,7 @@ It is a convenience, not strong security: a good photo may fool it. More in the 
 
 ## 🔒 Privacy
 
-There is no server or account for this app. Your chats are saved in `%LOCALAPPDATA%\HeyDude\chats.db` on your laptop, and added files next to it. Deleting a chat deletes its files. Notes, reminders, memories, contacts and your face model are in the project folder, and git ignores them. If you keep that folder somewhere OneDrive syncs, such as the Desktop, OneDrive copies them too. Some features do need online services:
+There is no server or account for this app. Your chats are saved in `%LOCALAPPDATA%\HeyDude\chats.db` on your laptop, and added files next to it. Deleting a chat deletes its files. Notes, reminders, memories, contacts and your face model are in the project folder, and git ignores them. If you keep that folder somewhere OneDrive syncs, such as the Desktop, OneDrive copies them too. If you installed Tarang with `TarangSetup.exe`, everything is in `%LOCALAPPDATA%\HeyDude` instead, and uninstalling keeps it. Some features do need online services:
 
 | When | What leaves your laptop | Where it goes |
 |---|---|---|
@@ -231,6 +235,7 @@ The app only answers its own window, so other websites open on your laptop canno
 
 ```text
 ├── install.py               Adds the desktop icon, or removes it
+├── installer/               Builds TarangSetup.exe
 ├── run.py                   Start here: face login, then the app
 ├── main.py                  Opens the window and starts background work
 ├── hotword_detection.py     Online wake word, if the one on the laptop cannot start
@@ -238,6 +243,7 @@ The app only answers its own window, so other websites open on your laptop canno
 │   ├── agent.py             Understands requests, runs steps, asks permission
 │   ├── tools.py             The 32 things it can do
 │   ├── brain.py             Gemini and Ollama
+│   ├── paths.py             Where the program and its data are
 │   ├── chats.py             Saved chats, kept outside the project folder
 │   ├── files.py             Files added to a question
 │   ├── command.py           Microphone and messages from the interface
@@ -269,7 +275,7 @@ The app only answers its own window, so other websites open on your laptop canno
 Run the tests. They use a temporary database and never touch your real apps, contacts, microphone or AI account:
 
 ```powershell
-python -m unittest tests.agent_tests tests.guard_tests
+python -m unittest tests.agent_tests tests.guard_tests tests.install_tests
 ```
 
 To teach it something new, add a function to [Backend/tools.py](Backend/tools.py). The AI picks it up from the description:

@@ -7,8 +7,9 @@ import time
 import unicodedata
 from contextlib import contextmanager
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DB_PATH = os.getenv("HEYDUDE_DB") or os.path.join(ROOT, "HeyDude.db")
+from Backend.paths import DATA
+
+DB_PATH = os.getenv("HEYDUDE_DB") or os.path.join(DATA, "HeyDude.db")
 
 _ready = set()
 _ready_lock = threading.Lock()

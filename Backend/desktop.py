@@ -9,6 +9,8 @@ import win32event
 import win32gui
 import winerror
 
+from Backend import paths
+
 URL = "http://localhost:8006"
 TITLE = "Tarang"
 TITLE_END = " · Personal Intelligence"  # the window title is the assistant's name and this
@@ -43,12 +45,15 @@ def starts_with_windows():
 
 def start_with_windows(on):
     """Start in the background at sign-in, or stop doing so. Returns what is set now."""
-    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    python = os.path.join(os.path.dirname(sys.executable), "pythonw.exe")  # Python without the black window
+    if paths.INSTALLED:
+        command = f'"{sys.executable}" --background'
+    else:
+        python = os.path.join(os.path.dirname(sys.executable), "pythonw.exe")  # Python without the black window
+        command = f'"{python}" "{os.path.join(paths.PROGRAM, "run.py")}" --background'
     try:
         with winreg.CreateKey(winreg.HKEY_CURRENT_USER, RUN_KEY) as key:
             if on:
-                winreg.SetValueEx(key, RUN_NAME, 0, winreg.REG_SZ, f'"{python}" "{os.path.join(root, "run.py")}" --background')
+                winreg.SetValueEx(key, RUN_NAME, 0, winreg.REG_SZ, command)
             else:
                 winreg.DeleteValue(key, RUN_NAME)
     except OSError as e:

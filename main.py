@@ -11,7 +11,8 @@ warnings.filterwarnings("ignore", category=UserWarning, module="eel")
 
 from Backend.features import *
 from Backend.command import *
-from Backend import agent, desktop, files, guard, listen_box, monitor, store, tray, voice, wake_word
+from Backend import agent, desktop, files, guard, listen_box, monitor, paths, store, tray, voice, wake_word
+import Backend.config  # noqa: F401  (registers the functions behind the Settings page)
   
 
 def hear_name():
@@ -54,7 +55,7 @@ def quit_app():
 
 # we do this beacuse we have to do multithreading
 def start(window=True):
-    eel.init('Frontend')
+    eel.init(os.path.join(paths.PROGRAM, 'Frontend'))
     
     files.sweep()
 
