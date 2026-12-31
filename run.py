@@ -15,8 +15,10 @@ import traceback
 
 from dotenv import load_dotenv
 
-os.chdir(os.path.dirname(os.path.abspath(__file__)))  # the desktop icon can start it from anywhere
-load_dotenv()
+from Backend import paths
+
+paths.prepare()  # the desktop icon can start it from anywhere
+load_dotenv(os.path.join(paths.DATA, ".env"))
 
 from Backend import desktop
 

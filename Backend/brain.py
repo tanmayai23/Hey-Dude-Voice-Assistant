@@ -18,9 +18,9 @@ import xml.etree.ElementTree as ET
 import requests
 from dotenv import load_dotenv
 
-from Backend.store import ROOT
+from Backend.paths import DATA
 
-load_dotenv(os.path.join(ROOT, ".env"))
+load_dotenv(os.path.join(DATA, ".env"))
 
 SYSTEM = """You are a quick, witty and dependable personal assistant running on the user's Windows laptop.
 - Talk about anything a good friend would: food, health, studies, plans, feelings, general knowledge, small talk.

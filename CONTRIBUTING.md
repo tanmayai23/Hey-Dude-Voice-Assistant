@@ -22,7 +22,7 @@ Many commands work without an AI key. For the rest, add your own Gemini key to `
 
 1. Create a branch: `git checkout -b my-change`
 2. Make the change, and add a test if it changes what the app does.
-3. Run the tests: `python -m unittest tests.agent_tests tests.guard_tests`
+3. Run the tests: `python -m unittest tests.agent_tests tests.guard_tests tests.install_tests`
 4. Push the branch to your fork and open a pull request.
 
 The tests use a temporary database. They never touch your real apps, contacts, microphone or AI account. GitHub runs them again on every pull request.
@@ -37,6 +37,19 @@ The tests use a temporary database. They never touch your real apps, contacts, m
 | The window | [Frontend/](Frontend/): plain HTML, CSS and JavaScript, no build step |
 
 The README shows [how to add an ability](README.md#-development-and-contributing) in a few lines.
+
+## Build the installer
+
+Install [Inno Setup 7](https://jrsoftware.org/isdl.php), then use a separate virtual environment so nothing extra gets in:
+
+```powershell
+python -m venv "$env:LOCALAPPDATA\TarangBuild\venv"
+& "$env:LOCALAPPDATA\TarangBuild\venv\Scripts\activate"
+pip install -r requirements.txt pyinstaller
+python installer/build.py --iscc "C:\path\to\ISCC.exe"
+```
+
+The result is `dist/TarangSetup.exe`. Your `.env`, database and contacts are not included. For a new version, change the number in [installer/tarang.iss](installer/tarang.iss) and `get_app_info` in [main.py](main.py).
 
 ## Rules that keep people safe
 
